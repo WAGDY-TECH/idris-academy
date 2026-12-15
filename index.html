@@ -11792,6 +11792,119 @@ setTimeout(()=>{accordionPanels();applyLazy();},600);
 </script>
 
 
+<!-- ===== Idris Academy declutter layer v2: calm home, collapsed levels, tools behind one toggle ===== -->
+<style>
+/* Hero أهدى وأقصر */
+.hero{padding:26px 22px !important;margin-bottom:14px !important}
+.hero h1{font-size:clamp(1.5rem,4.5vw,2.3rem) !important;line-height:1.35 !important;margin-bottom:8px !important}
+.hero p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:14px !important}
+.stats{gap:8px !important;margin-bottom:10px !important}
+.stat{padding:10px 12px !important}
+.stat b{font-size:1.15rem !important}
+.level-row{display:none !important}
+/* الأدوات والمزايا مخفية لحد ما يطلبها */
+body:not(.show-tools) #smartGrid,
+body:not(.show-tools) #proHub,
+body:not(.show-tools) #jobHub,
+body:not(.show-tools) #codeDrillsPanel,
+body:not(.show-tools) #portfolioPanel,
+body:not(.show-tools) #examBanners{display:none !important}
+#toolsToggle{display:flex;align-items:center;justify-content:space-between;width:100%;
+ padding:14px 18px;margin:14px 0;border-radius:14px;cursor:pointer;
+ background:var(--card,#111827);color:inherit;border:1px solid rgba(148,163,184,.35);
+ font-weight:800;font-size:1rem;text-align:right}
+#toolsToggle small{color:var(--muted,#94a3b8);font-weight:600}
+/* بطاقات المسارات مدمجة */
+.track-cards{gap:10px !important;margin-bottom:6px !important}
+.track-card{padding:14px !important}
+/* شريط الفلاتر ثابت وواضح */
+#filterBar{position:sticky;top:64px;z-index:40;padding:10px 0;
+ background:var(--bg,#0b1220)}
+/* المستويات: عناوين قابلة للطي */
+#curriculum .unit{margin-bottom:10px !important}
+#curriculum .unit-head{cursor:pointer;user-select:none}
+#curriculum .unit-head::after{content:"▾";float:left;opacity:.7;transition:transform .2s}
+#curriculum .unit.dc-closed .unit-head::after{transform:rotate(90deg)}
+#curriculum .unit.dc-closed .unit-body,
+#curriculum .unit.dc-closed .lessons,
+#curriculum .unit.dc-closed .lesson{display:none !important}
+/* صفوف الدروس مدمجة: عنوان وزر فقط */
+#curriculum .lesson{padding:10px 14px !important;gap:10px !important}
+#curriculum .lesson-main p{display:none !important}
+#curriculum .lesson-main h3{font-size:1rem !important;margin:0 !important}
+#curriculum .lesson-meta{margin-top:4px !important}
+#curriculum .lesson-meta .chip{display:none !important}
+#curriculum .lesson-meta .chip.price,
+#curriculum .lesson-meta .chip.current,
+#curriculum .lesson-meta .chip.score{display:inline-flex !important}
+/* الشريط العائم أهدى */
+#v3-dock{opacity:.96}
+#v3-dock button{padding:8px 10px !important;font-size:.82rem !important}
+@media(max-width:640px){
+ .hero{padding:20px 16px !important}
+ .stats{grid-template-columns:1fr 1fr !important}
+ #filterBar{top:56px}
+}
+</style>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s);};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s));};
+/* زر كل الأدوات */
+function addToolsToggle(){
+ if($("#toolsToggle"))return;
+ var filter=$("#filterBar"); if(!filter)return;
+ var btn=document.createElement("button");
+ btn.id="toolsToggle"; btn.type="button";
+ btn.setAttribute("aria-expanded","false");
+ btn.innerHTML="<span>🧰 كل الأدوات والمزايا</span><small>خطة ذكية · تدريبات · مشاريع · امتحانات ▾</small>";
+ btn.onclick=function(){
+  var open=document.body.classList.toggle("show-tools");
+  btn.setAttribute("aria-expanded",String(open));
+  btn.querySelector("small").textContent=open?"اضغط للإخفاء ▴":"خطة ذكية · تدريبات · مشاريع · امتحانات ▾";
+ };
+ filter.parentNode.insertBefore(btn,filter);
+}
+/* طي المستويات: الأول والمستوى الحالي بس مفتوحين */
+var openTitles={};
+function unitTitle(u){var h=u.querySelector(".unit-head");return h?h.textContent.trim().slice(0,60):"";}
+function collapseUnits(){
+ var units=$$("#curriculum .unit"); if(!units.length)return;
+ var searching=false;
+ var search=$("#searchInput");
+ if(search&&search.value.trim())searching=true;
+ units.forEach(function(u,i){
+  var head=u.querySelector(".unit-head");
+  if(head&&!head.dataset.dcBound){
+   head.dataset.dcBound="1";
+   head.title="اضغط لفتح أو طي المستوى";
+   head.addEventListener("click",function(e){
+    if(e.target.closest("button,a"))return;
+    u.classList.toggle("dc-closed");
+    openTitles[unitTitle(u)]=!u.classList.contains("dc-closed");
+   });
+  }
+  if(searching){u.classList.remove("dc-closed");return;}
+  var t=unitTitle(u);
+  if(t in openTitles){u.classList.toggle("dc-closed",!openTitles[t]);return;}
+  var hasCurrent=!!u.querySelector(".chip.current");
+  u.classList.toggle("dc-closed",!(i===0||hasCurrent));
+ });
+}
+var timer=null;
+function schedule(){clearTimeout(timer);timer=setTimeout(function(){addToolsToggle();collapseUnits();},150);}
+var cur=$("#curriculum");
+if(cur&&"MutationObserver" in window){
+ new MutationObserver(schedule).observe(cur,{childList:true});
+}
+document.addEventListener("input",function(e){if(e.target.id==="searchInput")schedule();});
+addToolsToggle();collapseUnits();
+setTimeout(schedule,700);
+window.IdrisDeclutter={collapse:collapseUnits};
+})();
+</script>
+
 <!-- ===== Idris Academy temporary paywall (WhatsApp activation codes) ===== -->
 <style>
 #idris-paywall{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.72);padding:16px}
