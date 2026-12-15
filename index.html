@@ -2347,100 +2347,7 @@ const LESSONS_HTML = [
 <body>
   <h1>مرحباً بالويب</h1>
 
-<!-- ===== Idris Academy temporary paywall (WhatsApp activation codes) ===== -->
-<style>
-#idris-paywall{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.72);padding:16px}
-#idris-paywall.open{display:flex}
-#idris-paywall .pw-card{background:#0f172a;color:#f1f5f9;border:1px solid rgba(245,158,11,.5);border-radius:20px;max-width:440px;width:100%;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.5);text-align:center}
-#idris-paywall h2{margin:0 0 8px;font-size:1.45rem}
-#idris-paywall p{color:#cbd5e1;line-height:1.8;margin:6px 0}
-#idris-paywall .pw-price{font-size:1.6rem;font-weight:800;color:#f59e0b;margin:12px 0}
-#idris-paywall input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #334155;background:#020617;color:#fff;font-size:1.05rem;text-align:center;letter-spacing:1px;direction:ltr}
-#idris-paywall .pw-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-#idris-paywall button,#idris-paywall a{flex:1;min-width:150px;padding:13px;border-radius:12px;border:0;font-weight:800;cursor:pointer;text-decoration:none;font-size:1rem}
-#idris-paywall .pw-activate{background:#f59e0b;color:#111827}
-#idris-paywall .pw-wa{background:#22c55e;color:#052e16}
-#idris-paywall .pw-close{background:transparent;color:#94a3b8;flex:0 0 auto;min-width:0;padding:8px}
-#idris-paywall .pw-msg{min-height:1.6em;color:#fca5a5;font-weight:700}
-.pw-lock-badge{display:inline-block;background:rgba(245,158,11,.16);color:#f59e0b;border:1px solid rgba(245,158,11,.55);border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:800}
-</style>
-<div id="idris-paywall" role="dialog" aria-modal="true" aria-labelledby="pw-title">
- <div class="pw-card">
-  <button class="pw-close" type="button" id="pw-close" aria-label="إغلاق">✕</button>
-  <div style="font-size:2.2rem">🔒</div>
-  <h2 id="pw-title">الدرس ده من باقة Pro</h2>
-  <p id="pw-lesson"></p>
-  <p>افتح كل دروس الأكاديمية الـ179 والمشاريع والاختبارات المتقدمة لمدة سنة.</p>
-  <div class="pw-price">749 جنيه / 149 ريال — سنة</div>
-  <p>ادفع بالوسيلة المناسبة لبلدك (فودافون كاش/إنستاباي في مصر، أو تحويل/مدى في الخليج)، وابعت إثبات الدفع واتساب، وهيوصلك كود التفعيل فوراً.</p>
-  <input id="pw-code" type="text" placeholder="IDRIS-XXXX-XXXX" autocomplete="off" />
-  <div class="pw-msg" id="pw-msg"></div>
-  <div class="pw-actions">
-   <button class="pw-activate" type="button" id="pw-activate">فعّل الكود</button>
-   <a class="pw-wa" id="pw-wa" target="_blank" rel="noopener" href="#">اطلب الاشتراك واتساب</a>
-  </div>
- </div>
-</div>
-<script>
-(function(){
-"use strict";
-var WHATSAPP_NUMBER="966543769043";
-var CODE_HASHES=["d95af93dea163910881cf4aee9a7248a4cabc6cad6c3c0c738f1722344e53187", "49f48a70ded5e77dea6ac410f7cd5cdd964ead01e58c11496dec15af0054db36", "9ead6dc81d87f6c69a638edd312073a0efa6216cff16e27398dd8ac97dea4008", "6e7b079461ee1d1e831c6959bcc2958488c4b8fd795528e80ee891ad405d41e0", "a239a94770bd22131a89b054afe569402f0ddadd6d6f23d83f5b1dec314b3dc5", "29d889a9f2a86ccda12db75b7b8ea9dbbfd697dc72b94aa529d5992f8c96fe8a", "293c2d468924e6caa0cf0d43b05a45a7895251c6ba3e10a64751eba11c049129", "105ddb6ff42f1da5d87e143a398a1e1668798687dbbc8648e1f0df09dc368bff", "3932d7fe69482a0f5fe233484710b878380b0b7e0a3e88f36e0d7dfc6c1115c3", "667cdd27ca8a42661c4f26006a6003204c89f572e896fe10dd11d8cfe89ad625", "7095116e12ef5071653d6584bc1d989ecce2e5863ca087c984e7abb4d4be2d60", "017186d4701a970e993a0087392fbb22408d54fc849aff6c3181f254e54616d1", "7fa2fbc29610dff5fa58f77eebc92821d94c9f2cee7ef0bf7cb9187d610a4389", "74673fd7c64eaeecec56483611eaaec0b2a689960ae0f9898c92b757532ab0f1", "b2f77526acc4f73f9ec675b4de7aff99ae1699fe96f5e17c1b8783c970db2792", "6643826e18e5046ac446d67b443ad67930927a3e08eae78d80292b3ce15c0bc9", "a0d851f0e9c41d1984ef3bd8e7f0e580ed6abc58d31a3f2878b1404ac2935fd3", "72d91765fa30cf4b8ad26f817b66557117302367691bb07f8e25cdf99cd9d7f5", "e6bb4868b096c0307ec8c5df5cc1572229e04fefab5dfd6e3a6026143513fe9f", "e241a720ed92454e39af7f68a3f141f00e8561b2cdb9799f84533757f271eb1b", "dcf0f004e04de031282b134d3799218cb50ae85baddb649defeb7475b1486055", "8b67bfb44e3d79dc234c09eb5def0b5b9d8b7ebe83c5b657dc827f76d3806d0c", "470ea81ef364f4d983a8084ed648a25d39667e1531f96273c5320c35732d071a", "48d8d231a610b4e35fe64b9a7167fe48e19f7ab189b1828e36ac35a0e267bab3", "161c534656b34a4d55320a937bef00b5a6bc02522df2daacd957f9c8b71c8930", "6a0e55dc92b2f8232660e1b0637e91042015dd4fed59c7be5d8d11d7476d51e6", "0b5c69fa18bc4284421bb75b2513b6f9110bed015d16dd6f9a35d0a12786eb8a", "8ba8f58b97f5fe40dcf6bc74c9650ee880574fb2bf6d0c8fce174d558d3f207b", "bf69a3b614b32b4c373c80d96f7fdfb4f56ba4c2817e6046c3c9fbe62ba8f678", "e917ff014defc38e1603c6dfc4adbf6025a2d056c753abbb5f70fe6fec1e684c", "e18d8ed2c3a13d4485399022904641810d3a0719421618f1e5b314b11937fc60", "b1d49fe2054274723c55c551dd0650ad45fa335a5fc20e44306ddaf7ca373644", "b4a505075f716fc6b0d79490eca802fb993a3101ddd9fda9652343cf6f39421e", "10b4307ac264b2b2080932ddd54886cd8b84a236597c1d9ceb78efffb9d79200", "e827dff52b77cd1b77f817b8c54c949a2a9668ee95d489ab10e42b1689cd2d8c", "51d9be4c78182cce4b025deebd0e669a7f8272e0d6f87b131ad45f1c263c9f3f", "be6e92919fbf172cd2758bc736420bc741ce82fd405f165894fba6a91e8c458a", "fe3418c12f2e1ce83d1f4c68220cb563e6766075d3c3d6ed6f8e0921d01cff9a", "1eb235beb3d7178b69b0d867dbf77562cc8d7c6b064cfe1e480573d1c9daec02", "173a31fff0820572b5d52886eaf7f9f9975aed8254edd18f920c18326d05dbca", "2d0dac78deb410bdf6fea844ce7074860d70074f9969ea70123feb69b41cd6c1", "a9ec10f2153bb3625e4dd373100b311facd826625bdc136c3d38ffca382fb134", "614d10cd71bb3585affe4b68ead54c85db9a8f10132a83957377d98317838251", "3451901167bb85e07914a771c17e69b8f3d68b3a26b4757ebda6215f2e04ee13", "517dc0f022415a4e4257129d3aaf39b2305361b241ea18472d6000c79efa483a", "c77465589a74d9413c347f21fe4a48dc734c96f5b552a1ac3cee97ee2f32eb2b", "d3c3a4668e041972f2ce94c58813adbf447f9f4e3d4bc0618d977b3a8dcd45e2", "1ee3dfd2b9a2b78c720a4f350828841cc4c5255808bbd296098769bc5a69e365", "a96fc77f1a0031e4a3e257ee51c4ab1b8635fa50dceba9d42e439d13da12c404", "2d8e8b09e8e826df8512811aaf2ca5dc7d7b40a27e2db8c60c286844ea00c3f2"];
-var FREE={html:10,css:3,js:3,pro:1};
-var KEY="idris-pro-unlocked-v1";
-function isPro(){try{return localStorage.getItem(KEY)==="1";}catch(e){return false;}}
-function isFree(track,id){return id<=(FREE[track]||0);}
-function isDone(k){try{var s=JSON.parse(localStorage.getItem("idris-frontend-v2")||"{}");return !!(s.best&&s.best[k]!==undefined);}catch(e){return false;}}
-var modal=document.getElementById("idris-paywall");
-var msg=document.getElementById("pw-msg");
-var input=document.getElementById("pw-code");
-var wa=document.getElementById("pw-wa");
-var text=encodeURIComponent("أريد الاشتراك في أكاديمية إدريس باقة Pro. أرسل لي طريقة الدفع وكود التفعيل.");
-wa.href=WHATSAPP_NUMBER?("https://wa.me/"+WHATSAPP_NUMBER+"?text="+text):("https://wa.me/?text="+text);
-function openModal(title){
- document.getElementById("pw-lesson").textContent=title||"";
- msg.textContent=""; modal.classList.add("open");
- setTimeout(function(){input.focus();},50);
-}
-function closeModal(){modal.classList.remove("open");}
-document.getElementById("pw-close").addEventListener("click",closeModal);
-modal.addEventListener("click",function(e){if(e.target===modal)closeModal();});
-async function sha256(str){
- var buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
- return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
-}
-async function activate(){
- var code=input.value.trim().toUpperCase().replace(/\s+/g,"");
- if(!code){msg.textContent="اكتب كود التفعيل الأول.";return;}
- msg.textContent="جاري التحقق…";
- try{
-  var h=await sha256(code);
-  if(CODE_HASHES.indexOf(h)>=0){
-   try{localStorage.setItem(KEY,"1");}catch(e){}
-   msg.style.color="#86efac"; msg.textContent="تم التفعيل! كل دروس Pro مفتوحة دلوقتي 🎉";
-   setTimeout(function(){closeModal();location.reload();},900);
-  }else{
-   msg.style.color=""; msg.textContent="الكود غير صحيح، راجعه وحاول تاني.";
-  }
- }catch(e){msg.textContent="حصلت مشكلة في التحقق، حدّث الصفحة وحاول تاني.";}
-}
-document.getElementById("pw-activate").addEventListener("click",activate);
-input.addEventListener("keydown",function(e){if(e.key==="Enter")activate();});
-document.addEventListener("click",function(e){
- if(isPro())return;
- var el=e.target.closest?e.target.closest("[data-open],[data-unlock]"):null;
- if(!el)return;
- var k=el.getAttribute("data-open")||el.getAttribute("data-unlock")||"";
- var parts=k.split("-"); var track=parts[0]; var id=Number(parts[1]);
- if(!track||!id)return;
- if(isFree(track,id)||isDone(k))return;
- e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
- var card=el.closest(".lesson"); var h=card?card.querySelector("h3"):null;
- openModal(h?h.textContent.trim():"");
-},true);
-window.IdrisPaywall={isPro:isPro,open:openModal,free:FREE};
-})();
-</script>
+
 
 </body>
 </html>`],
@@ -11881,6 +11788,102 @@ function declutterDock(){
 buildDropdownNav();accordionPanels();applyLazy();revealInit();declutterDock();
 /* لوحات تُبنى لاحقاً (نتائج/احتراف) تُطوى عند ظهورها */
 setTimeout(()=>{accordionPanels();applyLazy();},600);
+})();
+</script>
+
+
+<!-- ===== Idris Academy temporary paywall (WhatsApp activation codes) ===== -->
+<style>
+#idris-paywall{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.72);padding:16px}
+#idris-paywall.open{display:flex}
+#idris-paywall .pw-card{background:#0f172a;color:#f1f5f9;border:1px solid rgba(245,158,11,.5);border-radius:20px;max-width:440px;width:100%;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.5);text-align:center}
+#idris-paywall h2{margin:0 0 8px;font-size:1.45rem}
+#idris-paywall p{color:#cbd5e1;line-height:1.8;margin:6px 0}
+#idris-paywall .pw-price{font-size:1.6rem;font-weight:800;color:#f59e0b;margin:12px 0}
+#idris-paywall input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #334155;background:#020617;color:#fff;font-size:1.05rem;text-align:center;letter-spacing:1px;direction:ltr}
+#idris-paywall .pw-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+#idris-paywall button,#idris-paywall a{flex:1;min-width:150px;padding:13px;border-radius:12px;border:0;font-weight:800;cursor:pointer;text-decoration:none;font-size:1rem}
+#idris-paywall .pw-activate{background:#f59e0b;color:#111827}
+#idris-paywall .pw-wa{background:#22c55e;color:#052e16}
+#idris-paywall .pw-close{background:transparent;color:#94a3b8;flex:0 0 auto;min-width:0;padding:8px}
+#idris-paywall .pw-msg{min-height:1.6em;color:#fca5a5;font-weight:700}
+.pw-lock-badge{display:inline-block;background:rgba(245,158,11,.16);color:#f59e0b;border:1px solid rgba(245,158,11,.55);border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:800}
+</style>
+<div id="idris-paywall" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+ <div class="pw-card">
+  <button class="pw-close" type="button" id="pw-close" aria-label="إغلاق">✕</button>
+  <div style="font-size:2.2rem">🔒</div>
+  <h2 id="pw-title">الدرس ده من باقة Pro</h2>
+  <p id="pw-lesson"></p>
+  <p>افتح كل دروس الأكاديمية الـ179 والمشاريع والاختبارات المتقدمة لمدة سنة.</p>
+  <div class="pw-price">749 جنيه / 149 ريال — سنة</div>
+  <p>ادفع بالوسيلة المناسبة لبلدك (فودافون كاش/إنستاباي في مصر، أو تحويل/مدى في الخليج)، وابعت إثبات الدفع واتساب، وهيوصلك كود التفعيل فوراً.</p>
+  <input id="pw-code" type="text" placeholder="IDRIS-XXXX-XXXX" autocomplete="off" />
+  <div class="pw-msg" id="pw-msg"></div>
+  <div class="pw-actions">
+   <button class="pw-activate" type="button" id="pw-activate">فعّل الكود</button>
+   <a class="pw-wa" id="pw-wa" target="_blank" rel="noopener" href="#">اطلب الاشتراك واتساب</a>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+"use strict";
+var WHATSAPP_NUMBER="966543769043";
+var CODE_HASHES=["d95af93dea163910881cf4aee9a7248a4cabc6cad6c3c0c738f1722344e53187", "49f48a70ded5e77dea6ac410f7cd5cdd964ead01e58c11496dec15af0054db36", "9ead6dc81d87f6c69a638edd312073a0efa6216cff16e27398dd8ac97dea4008", "6e7b079461ee1d1e831c6959bcc2958488c4b8fd795528e80ee891ad405d41e0", "a239a94770bd22131a89b054afe569402f0ddadd6d6f23d83f5b1dec314b3dc5", "29d889a9f2a86ccda12db75b7b8ea9dbbfd697dc72b94aa529d5992f8c96fe8a", "293c2d468924e6caa0cf0d43b05a45a7895251c6ba3e10a64751eba11c049129", "105ddb6ff42f1da5d87e143a398a1e1668798687dbbc8648e1f0df09dc368bff", "3932d7fe69482a0f5fe233484710b878380b0b7e0a3e88f36e0d7dfc6c1115c3", "667cdd27ca8a42661c4f26006a6003204c89f572e896fe10dd11d8cfe89ad625", "7095116e12ef5071653d6584bc1d989ecce2e5863ca087c984e7abb4d4be2d60", "017186d4701a970e993a0087392fbb22408d54fc849aff6c3181f254e54616d1", "7fa2fbc29610dff5fa58f77eebc92821d94c9f2cee7ef0bf7cb9187d610a4389", "74673fd7c64eaeecec56483611eaaec0b2a689960ae0f9898c92b757532ab0f1", "b2f77526acc4f73f9ec675b4de7aff99ae1699fe96f5e17c1b8783c970db2792", "6643826e18e5046ac446d67b443ad67930927a3e08eae78d80292b3ce15c0bc9", "a0d851f0e9c41d1984ef3bd8e7f0e580ed6abc58d31a3f2878b1404ac2935fd3", "72d91765fa30cf4b8ad26f817b66557117302367691bb07f8e25cdf99cd9d7f5", "e6bb4868b096c0307ec8c5df5cc1572229e04fefab5dfd6e3a6026143513fe9f", "e241a720ed92454e39af7f68a3f141f00e8561b2cdb9799f84533757f271eb1b", "dcf0f004e04de031282b134d3799218cb50ae85baddb649defeb7475b1486055", "8b67bfb44e3d79dc234c09eb5def0b5b9d8b7ebe83c5b657dc827f76d3806d0c", "470ea81ef364f4d983a8084ed648a25d39667e1531f96273c5320c35732d071a", "48d8d231a610b4e35fe64b9a7167fe48e19f7ab189b1828e36ac35a0e267bab3", "161c534656b34a4d55320a937bef00b5a6bc02522df2daacd957f9c8b71c8930", "6a0e55dc92b2f8232660e1b0637e91042015dd4fed59c7be5d8d11d7476d51e6", "0b5c69fa18bc4284421bb75b2513b6f9110bed015d16dd6f9a35d0a12786eb8a", "8ba8f58b97f5fe40dcf6bc74c9650ee880574fb2bf6d0c8fce174d558d3f207b", "bf69a3b614b32b4c373c80d96f7fdfb4f56ba4c2817e6046c3c9fbe62ba8f678", "e917ff014defc38e1603c6dfc4adbf6025a2d056c753abbb5f70fe6fec1e684c", "e18d8ed2c3a13d4485399022904641810d3a0719421618f1e5b314b11937fc60", "b1d49fe2054274723c55c551dd0650ad45fa335a5fc20e44306ddaf7ca373644", "b4a505075f716fc6b0d79490eca802fb993a3101ddd9fda9652343cf6f39421e", "10b4307ac264b2b2080932ddd54886cd8b84a236597c1d9ceb78efffb9d79200", "e827dff52b77cd1b77f817b8c54c949a2a9668ee95d489ab10e42b1689cd2d8c", "51d9be4c78182cce4b025deebd0e669a7f8272e0d6f87b131ad45f1c263c9f3f", "be6e92919fbf172cd2758bc736420bc741ce82fd405f165894fba6a91e8c458a", "fe3418c12f2e1ce83d1f4c68220cb563e6766075d3c3d6ed6f8e0921d01cff9a", "1eb235beb3d7178b69b0d867dbf77562cc8d7c6b064cfe1e480573d1c9daec02", "173a31fff0820572b5d52886eaf7f9f9975aed8254edd18f920c18326d05dbca", "2d0dac78deb410bdf6fea844ce7074860d70074f9969ea70123feb69b41cd6c1", "a9ec10f2153bb3625e4dd373100b311facd826625bdc136c3d38ffca382fb134", "614d10cd71bb3585affe4b68ead54c85db9a8f10132a83957377d98317838251", "3451901167bb85e07914a771c17e69b8f3d68b3a26b4757ebda6215f2e04ee13", "517dc0f022415a4e4257129d3aaf39b2305361b241ea18472d6000c79efa483a", "c77465589a74d9413c347f21fe4a48dc734c96f5b552a1ac3cee97ee2f32eb2b", "d3c3a4668e041972f2ce94c58813adbf447f9f4e3d4bc0618d977b3a8dcd45e2", "1ee3dfd2b9a2b78c720a4f350828841cc4c5255808bbd296098769bc5a69e365", "a96fc77f1a0031e4a3e257ee51c4ab1b8635fa50dceba9d42e439d13da12c404", "2d8e8b09e8e826df8512811aaf2ca5dc7d7b40a27e2db8c60c286844ea00c3f2"];
+var FREE={html:10,css:3,js:3,pro:1};
+var KEY="idris-pro-unlocked-v1";
+function isPro(){try{return localStorage.getItem(KEY)==="1";}catch(e){return false;}}
+function isFree(track,id){return id<=(FREE[track]||0);}
+function isDone(k){try{var s=JSON.parse(localStorage.getItem("idris-frontend-v2")||"{}");return !!(s.best&&s.best[k]!==undefined);}catch(e){return false;}}
+var modal=document.getElementById("idris-paywall");
+var msg=document.getElementById("pw-msg");
+var input=document.getElementById("pw-code");
+var wa=document.getElementById("pw-wa");
+var text=encodeURIComponent("أريد الاشتراك في أكاديمية إدريس باقة Pro. أرسل لي طريقة الدفع وكود التفعيل.");
+wa.href=WHATSAPP_NUMBER?("https://wa.me/"+WHATSAPP_NUMBER+"?text="+text):("https://wa.me/?text="+text);
+function openModal(title){
+ document.getElementById("pw-lesson").textContent=title||"";
+ msg.textContent=""; modal.classList.add("open");
+ setTimeout(function(){input.focus();},50);
+}
+function closeModal(){modal.classList.remove("open");}
+document.getElementById("pw-close").addEventListener("click",closeModal);
+modal.addEventListener("click",function(e){if(e.target===modal)closeModal();});
+async function sha256(str){
+ var buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
+ return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
+}
+async function activate(){
+ var code=input.value.trim().toUpperCase().replace(/\s+/g,"");
+ if(!code){msg.textContent="اكتب كود التفعيل الأول.";return;}
+ msg.textContent="جاري التحقق…";
+ try{
+  var h=await sha256(code);
+  if(CODE_HASHES.indexOf(h)>=0){
+   try{localStorage.setItem(KEY,"1");}catch(e){}
+   msg.style.color="#86efac"; msg.textContent="تم التفعيل! كل دروس Pro مفتوحة دلوقتي 🎉";
+   setTimeout(function(){closeModal();location.reload();},900);
+  }else{
+   msg.style.color=""; msg.textContent="الكود غير صحيح، راجعه وحاول تاني.";
+  }
+ }catch(e){msg.textContent="حصلت مشكلة في التحقق، حدّث الصفحة وحاول تاني.";}
+}
+document.getElementById("pw-activate").addEventListener("click",activate);
+input.addEventListener("keydown",function(e){if(e.key==="Enter")activate();});
+document.addEventListener("click",function(e){
+ if(isPro())return;
+ var el=e.target.closest?e.target.closest("[data-open],[data-unlock]"):null;
+ if(!el)return;
+ var k=el.getAttribute("data-open")||el.getAttribute("data-unlock")||"";
+ var parts=k.split("-"); var track=parts[0]; var id=Number(parts[1]);
+ if(!track||!id)return;
+ if(isFree(track,id)||isDone(k))return;
+ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+ var card=el.closest(".lesson"); var h=card?card.querySelector("h3"):null;
+ openModal(h?h.textContent.trim():"");
+},true);
+window.IdrisPaywall={isPro:isPro,open:openModal,free:FREE};
 })();
 </script>
 
