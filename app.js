@@ -4266,7 +4266,7 @@ const CH_REWARD = { js: 40, html: 30, css: 30, pro: 40 };
 const keyOf = (track, id) => track + "-" + id;
 const state = {
   coins: 150,
-  unlocked: new Set([keyOf("html",1), keyOf("css",1), keyOf("js",1), keyOf("pro",1)]),
+  unlocked: new Set([keyOf("html",1), keyOf("html",2)]),
   best: {}, labDone: new Set(), projectsDone: new Set(),
   bonusClaimed: false,
   currentTrack: "js", currentLesson: null,
@@ -4316,6 +4316,21 @@ function xpPoints(){
          TRACKS.reduce((s,t) => s + (state.bestExam[t.id] || 0)*10, 0);
 }
 const lessonById = (track, id) => LESSONS_BY[track].find(l => l[0] === id);
+/* ===== قفل الاشتراك: أول درسين فقط مجاناً (html-1 وhtml-2) =====
+   الحارس هنا في مكان واحد: كل منافذ فتح الدرس تمر بـ openLesson/unlockLesson.
+   الدرس المكتمل سابقاً يبقى مفتوحاً حفاظاً على تقدم من درسه فعلاً.
+   الكوينز مكافأة تقدم فقط ولا تفتح دروساً. shortcut: موقع ثابت، الكود قابل للمشاركة
+   بين الأجهزة ولا يُلغى؛ الترقية لخادم/حسابات عند الحاجة لاستخدام واحد. */
+const IDRIS_FREE_KEYS = new Set(["html-1", "html-2"]);
+const idrisIsPro = () => { try { return localStorage.getItem("idris-pro-unlocked-v1") === "1"; } catch (e) { return false; } };
+const idrisCanOpen = k => IDRIS_FREE_KEYS.has(k) || idrisIsPro() || state.best[k] !== undefined;
+function idrisGuard(k){
+  if (idrisCanOpen(k)) return true;
+  const [t, i] = String(k).split("-");
+  const l = LESSONS_BY[t] && lessonById(t, Number(i));
+  if (window.IdrisPaywall) window.IdrisPaywall.open(l ? l[2] : "");
+  return false;
+}
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let toastTimer = null;
@@ -4495,17 +4510,17 @@ function renderCurriculum(){
         const [id,,title,desc,mins,price] = l;
         const k = keyOf(track, id);
         const isDone = state.best[k] !== undefined;
-        const isLocked = !state.unlocked.has(k);
+        const isLocked = !idrisCanOpen(k);
         const ic = isDone ? "check-circle" : (isLocked ? "lock" : "book");
-        const isCurrent = !isDone && !isLocked && all.find(x => state.best[keyOf(track,x[0])] === undefined && state.unlocked.has(keyOf(track,x[0]))) === l;
+        const isCurrent = !isDone && !isLocked && all.find(x => state.best[keyOf(track,x[0])] === undefined && idrisCanOpen(keyOf(track,x[0]))) === l;
         const chips = [`<span class="chip lang-${track}">${esc(t.name)}</span>`,
                        `<span class="chip">${icon("clock")} ${mins} دقائق</span>`,
                        `<span class="chip">${icon("trend")} ${LEVEL_OF(track, unit.n)}</span>`];
         if (isCurrent) chips.push(`<span class="chip current">${icon("target")} أنت هنا — درسك الحالي</span>`);
         if (isDone) chips.push(`<span class="chip score">${icon("star")} درجتك: ${state.best[k]} / 4</span>`);
-        if (isLocked) chips.push(`<span class="chip price">${icon("coins")} ${price} كوين للفتح</span>`);
+        if (isLocked) chips.push(`<span class="chip price">${icon("lock")} باقة Pro — بكود اشتراك</span>`);
         const btn = isLocked
-          ? `<button class="btn ${state.coins >= price ? "btn-yellow" : ""}" data-unlock="${k}" type="button">${icon("unlock")} افتح بـ ${price} كوين</button>`
+          ? `<button class="btn btn-yellow" data-unlock="${k}" type="button">${icon("lock")} افتح بالاشتراك</button>`
           : `<button class="btn ${isDone ? "" : "btn-dark"}" data-open="${k}" type="button">${isDone ? icon("refresh") + " مراجعة الدرس" : icon("play") + " ابدأ الدرس"}</button>`;
         return `<div class="lesson ${isDone ? "done" : ""} ${isLocked ? "locked" : ""} ${isCurrent ? "current" : ""}">
           <div class="lesson-ic" aria-hidden="true">${icon(ic)}</div>
@@ -4568,29 +4583,15 @@ function renderExamBanners(){
     }).join("");
 }
 function unlockLesson(k, openAfter){
-  const [track, idStr] = k.split("-");
-  const id = Number(idStr);
-  const lesson = lessonById(track, id);
-  const price = lesson[5];
-  if (state.unlocked.has(k)) { if (openAfter) openLesson(k); return true; }
-  if (state.coins < price){
-    playSound("wrong");
-    toast(`رصيدك ${state.coins} كوين ولا يكفي لفتح هذا الدرس (${price}). اكسب كوينز من الاختبارات وتحديات المختبر.`);
-    return false;
-  }
-  state.coins -= price;
-  state.unlocked.add(k);
-  playSound("unlock");
-  saveState();
-  toast(`تم فتح «${lesson[2]}» مقابل ${price} كوين. بالتوفيق!`);
-  renderCurriculum();
+  if (!idrisGuard(k)) return false;
   if (openAfter) openLesson(k);
   return true;
 }
 /* ================= صفحة الدرس ================= */
 let lessonCodes = [];
 function openLesson(k){
-  if (!state.unlocked.has(k)) { unlockLesson(k, true); return; }
+  if (!idrisGuard(k)) return;
+  state.unlocked.add(k);
   const [track, idStr] = k.split("-");
   const id = Number(idStr);
   const [lid, unit, title, desc, mins,, sections, summary] = lessonById(track, id);
@@ -4627,6 +4628,7 @@ function openLesson(k){
 /* ================= الاختبارات ================= */
 let quiz = null;
 function startQuiz(k){
+  if (!idrisGuard(k)) return;
   const [track, idStr] = k.split("-");
   const id = Number(idStr);
   quiz = { kind:"lesson", track, lessonId:id, key:k, title:trackOf(track).name + ": " + lessonById(track,id)[2],
@@ -4635,6 +4637,7 @@ function startQuiz(k){
   showView("quiz"); renderQuestion();
 }
 function startExam(track){
+  if (!idrisIsPro()){ if (window.IdrisPaywall) window.IdrisPaywall.open("الاختبار النهائي الشامل"); return; }
   const lessons = LESSONS_BY[track];
   const picks = lessons.filter((_, i) => i % 2 === 0);
   let questions = picks.map((l, i) => l[8][i % 4]);
@@ -4744,9 +4747,9 @@ function finishQuiz(){
     const nk = next ? keyOf(quiz.track, next[0]) : null;
     cta = !next
       ? `<button class="btn btn-yellow" data-exam="${quiz.track}" type="button">${icon("flag")} خوض الاختبار النهائي لمسار ${esc(trackOf(quiz.track).name)}</button>`
-      : state.unlocked.has(nk)
+      : idrisCanOpen(nk)
         ? `<button class="btn btn-yellow" data-open="${nk}" type="button">الدرس التالي: ${esc(next[2])} ${icon("arrow-left")}</button>`
-        : `<button class="btn btn-yellow" data-unlock="${nk}" type="button">${icon("unlock")} افتح الدرس التالي بـ ${next[5]} كوين</button>`;
+        : `<button class="btn btn-yellow" data-unlock="${nk}" type="button">${icon("lock")} الدرس التالي مقفل — افتح بالاشتراك</button>`;
   } else if (quiz.kind === "exam"){
     const prev = state.bestExam[quiz.track];
     if (prev === null) earned += quiz.score >= 8 ? 120 : quiz.score * 5;
@@ -4841,7 +4844,7 @@ function setLabTrack(track){
   }
   if (isPg){
     if (!$("#htmlInput").value) $("#htmlInput").value = "<h1>صفحتي الأولى</h1>\n<p id=\"msg\">اضغط الزر لتغيير هذا النص بالجافاسكريبت.</p>\n<button id=\"btn\">غيّر النص</button>";
-    if (!$("#cssInput").value) $("#cssInput").value = "body { font-family: sans-serif; text-align: center; }\nbutton { background: #f7df1e; border: 0; padding: 10px 20px; border-radius: 10px; }";
+    if (!$("#cssInput").value) $("#cssInput").value = "body { font-family: sans-serif; text-align: center; }\nbutton { background: #2563eb; color: #fff; border: 0; padding: 10px 20px; border-radius: 10px; }";
     if (!$("#codeInput").value.includes("getElementById"))
       $("#codeInput").value = "document.getElementById(\"btn\").addEventListener(\"click\", () => {\n  document.getElementById(\"msg\").textContent = \"اشتغلت! HTML وCSS وJavaScript معاً\";\n  console.log(\"تم النقر على الزر\");\n});";
     /* كود الزر الافتراضي يحتاج زراً في HTML، وإلا ظهر خطأ في الكونسول */
@@ -4940,6 +4943,60 @@ function runCode(code, onDone){
   const outputs = [];
   let doneFired = false;
   renderConsole([], true);
+  /* كود بلا DOM يعمل في Web Worker حتى لا تجمّد حلقة لا نهائية الصفحة؛
+     كود DOM يبقى في iframe المعزول أدناه. */
+  if (!/\b(document|window|localStorage|sessionStorage|alert|prompt|confirm)\b/.test(code) && window.Worker){
+    const workerSrc =
+      "var fmt=function(v){if(typeof v==='string')return v;if(v===undefined)return 'undefined';" +
+      "if(v===null)return 'null';if(typeof v==='function')return String(v);" +
+      "try{var s=JSON.stringify(v);return s===undefined?String(v):s;}catch(e){return String(v);}};" +
+      "['log','info','warn','error'].forEach(function(k){" +
+      "console[k]=function(){var a=[].slice.call(arguments);" +
+      "postMessage({type:'log',kind:k,text:a.map(fmt).join(' ')});};});" +
+      "self.addEventListener('unhandledrejection',function(e){" +
+      "var m=String((e.reason&&e.reason.message)||e.reason);" +
+      "postMessage({type:'log',kind:'error',text:'خطأ: '+m});});" +
+      "onmessage=function(e){try{(0,eval)(e.data);}catch(err){" +
+      "postMessage({type:'log',kind:'error',text:'خطأ: '+((err&&err.message)||String(err))});}" +
+      "postMessage({type:'done'});};";
+    let worker;
+    try { worker = new Worker(URL.createObjectURL(new Blob([workerSrc], { type:"text/javascript" }))); }
+    catch (e) { worker = null; }
+    if (worker){
+      const finish = () => {
+        if (doneFired) return;
+        doneFired = true;
+        renderConsole(outputs, false);
+        worker.terminate();
+        if (activeRunCleanup === cleanup) activeRunCleanup = null;
+        onDone && onDone(outputs);
+      };
+      const cleanup = () => { worker.terminate(); if (activeRunCleanup === cleanup) activeRunCleanup = null; };
+      activeRunCleanup = cleanup;
+      worker.onmessage = (event) => {
+        const data = event.data || {};
+        if (data.type === "log"){
+          if (String(data.text).indexOf("serviceWorker") !== -1) return;
+          outputs.push({ kind: data.kind, text: data.text });
+          if (!doneFired) renderConsole(outputs, true);
+        } else if (data.type === "done"){
+          setTimeout(finish, 450);
+        }
+      };
+      worker.onerror = (event) => {
+        outputs.push({ kind:"error", text:"خطأ: " + (event.message || "تعذر تشغيل الكود") });
+        finish();
+      };
+      worker.postMessage(code);
+      setTimeout(() => {
+        if (!doneFired){
+          outputs.push({ kind:"error", text:"انتهت مهلة التشغيل (5 ثوانٍ) وتم إيقاف الكود المعزول. تحقق من عدم وجود حلقة لا نهائية." });
+          finish();
+        }
+      }, 5000);
+      return;
+    }
+  }
   const iframe = document.createElement("iframe");
   iframe.style.display = "none";
   iframe.setAttribute("sandbox", "allow-scripts");
@@ -5018,11 +5075,84 @@ function buildPreviewDoc(){
 }
 function updatePreview(){
   if (state.labTrack === "js") return;
-  $("#previewFrame").srcdoc = buildPreviewDoc();
+  setFrameDoc($("#previewFrame"), buildPreviewDoc());
+}
+/* تحديث معاينة iframe دون إنشاء إدخال في سجل المتصفح:
+   تعيين srcdoc المتكرر يضيف خطوة رجوع وهمية، وlocation.replace لا يفعل */
+function setFrameDoc(frame, html){
+  if (!frame) return;
+  try{
+    if (!frame.contentWindow) throw new Error("no window");
+    const url = URL.createObjectURL(new Blob([html], { type:"text/html" }));
+    frame.contentWindow.location.replace(url);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }catch(e){ frame.srcdoc = html; }
+}
+/* ===== حارس سلامة الكود: لا نجاح لكود مكسور ===== */
+function validateCodeSyntax(lang, code){
+  const errors = [];
+  const src = String(code || "");
+  if (!src.trim()){ errors.push("الكود فاضي، مفيش حاجة تتقيّم."); return errors; }
+  if (lang === "js"){
+    const stripped = src.replace(/^\s*import[\s\S]*?;?\s*$/gm, "").replace(/^\s*export\s+(default\s+)?/gm, "");
+    try { new Function(stripped); }
+    catch(e1){
+      try { new (Object.getPrototypeOf(async function(){}).constructor)(stripped); }
+      catch(e2){ errors.push("خطأ في صياغة JavaScript: " + e2.message); }
+    }
+  } else if (lang === "html"){
+    const clean = src.replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "<$1></$1>");
+    const voidTags = new Set(["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"]);
+    const optional = new Set(["html","head","body","p","li","dt","dd","tr","td","th","thead","tbody","option"]);
+    const tags = [...clean.matchAll(/<\s*(\/?)\s*([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g)];
+    if (!tags.length) errors.push("مفيش وسوم HTML أصلاً في الكود ده.");
+    if ((clean.match(/</g) || []).length !== tags.length)
+      errors.push("في علامة < مش مكوّنة وسم سليم، راجع الوسوم الناقصة أو المشوّهة.");
+    const stack = [];
+    for (const m of tags){
+      const closing = m[1] === "/", name = m[2].toLowerCase(), selfClose = m[4] === "/";
+      if (voidTags.has(name) || selfClose) continue;
+      if (!closing){ stack.push(name); continue; }
+      const at = stack.lastIndexOf(name);
+      if (at === -1){ if (!optional.has(name)) errors.push("وسم إغلاق </" + name + "> من غير وسم فتح يقابله."); }
+      else {
+        const unclosed = stack.splice(at + 1).filter(t => !optional.has(t));
+        if (unclosed.length) errors.push("وسوم مش مقفولة قبل </" + name + ">: " + unclosed.map(t => "<" + t + ">").join(" "));
+        stack.pop();
+      }
+    }
+    const left = stack.filter(t => !optional.has(t));
+    if (left.length) errors.push("وسوم مفتوحة ومش مقفولة: " + left.map(t => "<" + t + ">").join(" ") + " — كل وسم فتح محتاج وسم إغلاق.");
+  } else if (lang === "css"){
+    const clean = src.replace(/\/\*[\s\S]*?\*\//g, "");
+    let depth = 0, badBrace = false;
+    for (const ch of clean){ if (ch === "{") depth++; else if (ch === "}"){ depth--; if (depth < 0){ badBrace = true; break; } } }
+    if (badBrace || depth !== 0) errors.push("أقواس CSS مش متوازنة: كل { محتاجة } تقفلها.");
+    let decls = 0;
+    for (const block of clean.matchAll(/\{([^{}]*)\}/g)){
+      for (const part of block[1].split(";")){
+        const d = part.trim(); if (!d) continue;
+        const colon = d.indexOf(":");
+        if (colon === -1){ errors.push("سطر CSS مش مفهوم: «" + d.slice(0, 40) + "» — الصيغة خاصية: قيمة;"); continue; }
+        const prop = d.slice(0, colon).trim().toLowerCase();
+        const value = d.slice(colon + 1).trim().replace(/!important\s*$/, "").trim();
+        if (prop.startsWith("--") || prop.startsWith("-webkit-") || prop.startsWith("-moz-")){ decls++; continue; }
+        if (!/^[a-z-]+$/.test(prop) || !value || !(window.CSS && CSS.supports(prop, value)))
+          errors.push("خاصية أو قيمة CSS غير صالحة: «" + prop + ": " + value.slice(0, 30) + "» — المتصفح هيتجاهلها.");
+        else decls++;
+      }
+    }
+    if (!decls && !errors.length) errors.push("مفيش أي قاعدة CSS صالحة في الكود ده.");
+  }
+  return [...new Set(errors)].slice(0, 4);
 }
 function codeContains(code, needles){
-  const low = code.toLowerCase();
-  return needles.every(n => low.includes(n.toLowerCase()));
+  const norm = t => String(t).toLowerCase()
+    .replace(/<!--[^]*?-->/g, "").replace(/\/\*[^]*?\*\//g, "").replace(/\/\/[^\n]*/g, "")
+    .replace(/'/g, '"').replace(/\s+/g, "");
+  const low = norm(code);
+  return needles.every(n => low.includes(norm(n)));
 }
 function judgeMarkup(track, idx, isProject){
   const p = isProject ? PROJECTS_BY[track][idx] : CHALLENGES_BY[track][idx];
@@ -5034,7 +5164,12 @@ function judgeMarkup(track, idx, isProject){
   const reward = isProject ? PROJECT_REWARD : CH_REWARD[track];
   const label = isProject ? p[1] : "تحدي " + trackOf(track).name + " " + (idx+1);
   const taskBox = $("#labTask");
-  if (codeContains(code, expected)){
+  const syntaxErrors = validateCodeSyntax(track, code);
+  if (syntaxErrors.length){
+    playSound("wrong");
+    taskBox.className = "lab-task show";
+    taskBox.innerHTML = `<b>${icon("x-circle")} الكود فيه خطأ ولازم يتصلح الأول:</b> ${esc(syntaxErrors.join(" "))}`;
+  } else if (codeContains(code, expected)){
     if (!doneSet.has(k)){
       doneSet.add(k); state.coins += reward;
       playSound("reward");
@@ -5085,7 +5220,7 @@ function runLab(){
     const reward = isProject ? PROJECT_REWARD : CH_REWARD.js;
     const label = isProject ? PROJECTS_BY[projTrack][i][1] : "التحدي " + (i+1);
     const got = outputs.filter(o => o.kind === "log" || o.kind === "info").map(o => o.text.trim());
-    const match = got.length === expected.length && got.every((line, idx) => line === expected[idx]);
+    const match = !outputs.some(o => o.kind === "error") && got.length === expected.length && got.every((line, idx) => line === expected[idx]);
     const taskBox = $("#labTask");
     taskBox.className = "lab-task show";
     if (match && !doneSet.has(k)){
@@ -5171,12 +5306,12 @@ function renderResults(){
     const rows = LESSONS_BY[t.id].map(l => {
       const k = keyOf(t.id, l[0]);
       const score = state.best[k];
-      const locked = !state.unlocked.has(k);
+      const locked = !idrisCanOpen(k);
       return `<div class="score-row">
         <span>${icon(score !== undefined ? "check-circle" : locked ? "lock" : "book")}</span>
         <span class="s-title">${esc(t.name)} — الدرس ${l[0]}: ${esc(l[2])}</span>
         <span class="s-bar"><span class="s-fill" style="display:block;width:${score === undefined ? 0 : score/4*100}%"></span></span>
-        <span class="chip ${score !== undefined ? "score" : ""}">${score === undefined ? (locked ? icon("coins") + " " + l[5] + " كوين" : "لم يبدأ") : score + " / 4"}</span>
+        <span class="chip ${score !== undefined ? "score" : ""}">${score === undefined ? (locked ? icon("lock") + " بالاشتراك" : "لم يبدأ") : score + " / 4"}</span>
       </div>`;
     }).join("");
     return `<h3 style="margin:18px 0 4px">مسار ${esc(t.name)}</h3><div class="score-list">${rows}</div>`;
@@ -5299,7 +5434,7 @@ $("#bonusBtn").addEventListener("click", (event) => {
 });
 $("#continueBtn").addEventListener("click", () => {
   const last = state.last;
-  if (last.lessonKey && state.unlocked.has(last.lessonKey) && (last.view === "lesson" || last.view === "quiz")){
+  if (last.lessonKey && (last.view === "lesson" || last.view === "quiz")){
     openLesson(last.lessonKey); return;
   }
   if (last.view === "lab"){ showView("lab"); return; }
@@ -5307,12 +5442,7 @@ $("#continueBtn").addEventListener("click", () => {
   if (["sim","interview","plan","job"].includes(last.view)){ showView(last.view); return; }
   for (const t of TRACKS){
     const next = LESSONS_BY[t.id].find(l => state.best[keyOf(t.id, l[0])] === undefined);
-    if (next){
-      const k = keyOf(t.id, next[0]);
-      if (state.unlocked.has(k)) openLesson(k);
-      else unlockLesson(k, true);
-      return;
-    }
+    if (next){ openLesson(keyOf(t.id, next[0])); return; }
   }
   showView("results");
   toast("أكملت الموسوعة كلها! خوض الاختبارات النهائية للمسارات.");
@@ -5652,7 +5782,7 @@ function renderLessonAside(track, lid){
   prevBtn.onclick = prev ? () => openLesson(keyOf(track, prev[0])) : null;
   nextBtn.disabled = !next;
   nextBtn.textContent = next
-    ? (state.unlocked.has(keyOf(track, next[0])) ? "التالي: " + next[2] : "التالي مقفل بـ " + next[5] + " كوين")
+    ? (idrisCanOpen(keyOf(track, next[0])) ? "التالي: " + next[2] : "التالي مقفل — بالاشتراك 🔒")
     : "نهاية المسار — الاختبار النهائي";
   nextBtn.onclick = next ? () => openLesson(keyOf(track, next[0])) : () => startExam(track);
 }
@@ -5798,7 +5928,7 @@ function resetProgress(){
   clearTimeout(resetArmTimer);
   try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
   state.coins = 150;
-  state.unlocked = new Set([keyOf("html",1), keyOf("css",1), keyOf("js",1), keyOf("pro",1)]);
+  state.unlocked = new Set([keyOf("html",1), keyOf("html",2)]);
   state.best = {}; state.labDone = new Set(); state.projectsDone = new Set();
   state.bonusClaimed = false; state.mistakes = [];
   state.bestExam = { html:null, css:null, js:null, pro:null };
@@ -6219,15 +6349,20 @@ function openPortfolio(id){
   document.querySelector(".editor-card").scrollIntoView({behavior:"smooth",block:"start"});
   saveState();
 }
+function portfolioSyntaxErrors(){
+  return [["html",$("#htmlInput").value],["css",$("#cssInput").value],["js",$("#codeInput").value]]
+    .flatMap(([l,c]) => c.trim() ? validateCodeSyntax(l,c) : []);
+}
 function renderPortfolioTask(){
   const p = PORTFOLIO.find(x=>x.id===state.activePortfolio); if (!p) return;
   const st = portfolioState(p.id), combined = currentCombinedCode();
+  const syntaxErrors = portfolioSyntaxErrors();
   const box = $("#labTask");
   box.className = "lab-task show";
   box.innerHTML = `<b>${icon("rocket")} مشروع بورتفوليو: ${esc(p.title)}</b> — ${esc(p.desc)}
     <h3>المتطلبات</h3><ul class="req-list">${p.req.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
     <h3>معايير القبول التلقائية</h3><ul class="criteria-list">${p.criteria.map(([label,needles])=>{
-      const ok = needles.every(n=>combined.replace(/\s+/g,"").includes(n.toLowerCase().replace(/\s+/g,"")));
+      const ok = !syntaxErrors.length && needles.every(n=>combined.replace(/\s+/g,"").includes(n.toLowerCase().replace(/\s+/g,"")));
       return `<li>${ok?icon("check-circle"):icon("target")} ${esc(label)} ${ok?"— متحقق":"— لم يتحقق بعد"}</li>`;}).join("")}</ul>
     <h3>قائمة تحققك اليدوية</h3><div class="check-list">${p.checklist.map((label,i)=>`
       <button class="check-item ${st.checks[i]?"on":""}" type="button" data-portfolio-check="${i}" aria-pressed="${!!st.checks[i]}">
@@ -6250,7 +6385,8 @@ function savePortfolioCode(){
 function evaluatePortfolio(silent){
   const p = PORTFOLIO.find(x=>x.id===state.activePortfolio); if (!p) return;
   const st = savePortfolioCode(), combined = currentCombinedCode();
-  const passed = p.criteria.filter(([,needles])=>needles.every(n=>combined.replace(/\s+/g,"").includes(n.toLowerCase().replace(/\s+/g,"")))).length;
+  const syntaxErrors = portfolioSyntaxErrors();
+  const passed = syntaxErrors.length ? 0 : p.criteria.filter(([,needles])=>needles.every(n=>combined.replace(/\s+/g,"").includes(n.toLowerCase().replace(/\s+/g,"")))).length;
   const checked = p.checklist.filter((_,i)=>st.checks[i]).length;
   st.score = Math.round(passed/p.criteria.length*70 + checked/p.checklist.length*30);
   const wasDone = st.done;
@@ -6261,7 +6397,7 @@ function evaluatePortfolio(silent){
   playSound(st.done ? "celebrate" : passed ? "correct" : "wrong");
   renderPortfolioTask(); renderPortfolio(); updateStats(); saveState();
   if (!silent) toast(st.done ? "مشروع منجز بتقييم "+st.score+"%"+(earned?" وكسبت "+earned+" كوين":"") :
-    "تقييمك "+st.score+"%. أكمل معايير القبول وقائمة التحقق للوصول إلى 80%.");
+    syntaxErrors.length ? "الكود فيه خطأ: "+syntaxErrors.join(" ") : "تقييمك "+st.score+"%. أكمل معايير القبول وقائمة التحقق للوصول إلى 80%.");
 }
 /* نسخة احتياطية */
 let pendingImport = null;
@@ -6427,12 +6563,29 @@ function refreshEditors(force){
   Object.keys(editorMeta).forEach(id=>{
     const ta=document.getElementById(id); if(!ta||!ta.dataset.enhanced) return;
     const stage=ta.parentElement, pre=stage.querySelector(".highlight-layer"), gutter=stage.parentElement.querySelector(".line-gutter");
-    if(force||ta.dataset.lastValue!==ta.value){
-      ta.dataset.lastValue=ta.value;
+    /* طبقة التلوين بنفس عرض النص داخل المحرر (تعويض شريط التمرير) حتى يلتفّا في نفس المواضع */
+    const barW=Math.max(0,stage.clientWidth-ta.clientWidth);
+    pre.style.paddingRight=(16+barW)+"px";
+    if(force||ta.dataset.lastValue!==ta.value||ta.dataset.lastWidth!==String(ta.clientWidth)){
+      ta.dataset.lastValue=ta.value; ta.dataset.lastWidth=String(ta.clientWidth);
       pre.innerHTML=highlightCode(ta.value,editorMeta[id]);
-      gutter.textContent=ta.value.split("\n").map((_,i)=>i+1).join("\n");
+      /* أرقام الأسطر تحسب الأسطر الملفوفة بمرآة قياس بنفس الخط والعرض */
+      const lines=ta.value.split("\n");
+      const cs=getComputedStyle(ta), lh=parseFloat(cs.lineHeight)||27;
+      const mirror=document.createElement("div");
+      mirror.style.cssText="position:absolute;visibility:hidden;pointer-events:none;direction:ltr;text-align:left;"+
+        "white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;box-sizing:border-box;"+
+        "width:"+ta.clientWidth+"px;padding:0 16px;font-family:"+cs.fontFamily+";font-size:"+cs.fontSize+
+        ";font-weight:"+cs.fontWeight+";letter-spacing:"+cs.letterSpacing+";line-height:"+cs.lineHeight;
+      stage.appendChild(mirror);
+      gutter.textContent=lines.map((line,i)=>{
+        mirror.textContent=line||" ";
+        const rows=Math.max(1,Math.round(mirror.offsetHeight/lh));
+        return (i+1)+"\n".repeat(rows-1);
+      }).join("\n");
+      mirror.remove();
     }
-    pre.style.transform="translate("+(-ta.scrollLeft)+"px,"+(-ta.scrollTop)+"px)";
+    pre.style.transform="translate(0px,"+(-ta.scrollTop)+"px)";
     gutter.scrollTop=ta.scrollTop;
   });
 }
@@ -6456,6 +6609,18 @@ function formatCodeText(code,lang){
   let prepared=code.replace(/\r\n/g,"\n");
   if(lang==="html") prepared=prepared.replace(/>\s*</g,">\n<");
   if(lang==="css") prepared=prepared.replace(/\{\s*/g,"{\n").replace(/;\s*/g,";\n").replace(/\s*\}/g,"\n}");
+  if(lang==="js"){ /* كسر الأسطر بعد ; و{ و} خارج النصوص والتعليقات */
+    let out="", quote="";
+    for(let i=0;i<prepared.length;i++){
+      const ch=prepared[i], next=prepared[i+1]||"";
+      out+=ch;
+      if(quote){ if(ch==="\\" ) out+=prepared[++i]||""; else if(ch===quote) quote=""; continue; }
+      if(ch==='"'||ch==="'"||ch==="`"){ quote=ch; continue; }
+      if(ch==="/"&&next==="/"){ while(i+1<prepared.length&&prepared[i+1]!=="\n") out+=prepared[++i]; continue; }
+      if((ch===";"||ch==="{"||ch==="}")&&next&&next!=="\n") out+="\n";
+    }
+    prepared=out;
+  }
   return prepared.split("\n").map(raw=>{
     let line=raw.trim(); if(!line) return "";
     if(/^(\}|<\/|\)|\])/.test(line)) indent=Math.max(0,indent-1);
@@ -7072,7 +7237,7 @@ function checkInterviewCode(){
   const d = interview.questions[interview.idx].data;
   runCode(ta.value, (outputs) => {
     const got = outputs.filter(o => o.kind === "log" || o.kind === "info").map(o => o.text.trim());
-    const match = got.length === d.expected.length && got.every((line,i) => line === d.expected[i]);
+    const match = !outputs.some(o => o.kind === "error") && got.length === d.expected.length && got.every((line,i) => line === d.expected[i]);
     if (!match && outputs.some(o => o.kind === "error")){
       const fb = $("#interviewFeedback");
       const ex = explainError(outputs.find(o => o.kind === "error").text);
@@ -7348,7 +7513,7 @@ function syncActiveProfile(){
 }
 function resetStateFields(){
   state.coins = 150;
-  state.unlocked = new Set([keyOf("html",1), keyOf("css",1), keyOf("js",1), keyOf("pro",1)]);
+  state.unlocked = new Set([keyOf("html",1), keyOf("html",2)]);
   state.best = {}; state.labDone = new Set(); state.projectsDone = new Set();
   state.bonusClaimed = false; state.mistakes = [];
   state.bestExam = { html:null, css:null, js:null, pro:null };
@@ -7814,15 +7979,21 @@ function buildData(id){
     job.builds[id] = { html:ch.starterHtml, css:ch.starterCss, js:ch.starterJs, done:false, score:0 };
   return job.builds[id];
 }
-function buildPreviewDoc(d){
+function buildChallengeDoc(d){
   const safeJs = String(d.js || "").replace(/<\/script/gi, "<\\/script");
   return "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\">" +
     "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>" +
     String(d.css || "") + "</style></head><body>" + String(d.html || "") +
     "<script>try{\n" + safeJs + "\n}catch(e){document.body.insertAdjacentHTML('beforeend','<p style=color:red>خطأ: '+e.message+'</p>')}<\/script></body></html>";
 }
+function buildSyntaxErrors(d){
+  return [["html",d.html],["css",d.css],["js",d.js]]
+    .flatMap(([l,c]) => String(c||"").trim() ? validateCodeSyntax(l,c) : []);
+}
 function evaluateBuild(ch, d){
-  const all = (d.html + "\n" + d.css + "\n" + d.js).toLowerCase();
+  if (buildSyntaxErrors(d).length) return ch.criteria.map(([label]) => ({ label, pass:false }));
+  const all = (d.html + "\n" + d.css + "\n" + d.js).toLowerCase()
+    .replace(/<!--[^]*?-->/g, "").replace(/\/\*[^]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   return ch.criteria.map(([label, needles]) => {
     const counts = {};
     needles.forEach(n => { const k = n.toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
@@ -8067,7 +8238,7 @@ function renderBuild(){
       </div>
     </div>
   </div>`;
-  const frame = $("#buildPreview"); if (frame) frame.srcdoc = buildPreviewDoc(d);
+  const frame = $("#buildPreview"); if (frame) setFrameDoc(frame, buildChallengeDoc(d));
 }
 function checkBuild(){
   const ch = BUILD_CHALLENGES.find(x => x.id === activeBuild);
@@ -8087,7 +8258,8 @@ function checkBuild(){
   } else {
     playSound("wrong");
     const missing = results.filter(r => !r.pass).map(r => r.label);
-    if (fb) fb.innerHTML = `<div class="import-error"><b>تقييم ${score}% — لم يكتمل بعد.</b><p>الناقص: ${esc(missing.join("، "))}. عالج بنداً واحداً ثم أعد التقييم.</p></div>`;
+    const syntaxErrors = buildSyntaxErrors(d);
+    if (fb) fb.innerHTML = `<div class="import-error"><b>تقييم ${score}% — لم يكتمل بعد.</b><p>${syntaxErrors.length ? "الكود فيه خطأ ولازم يتصلح الأول: " + esc(syntaxErrors.join(" ")) : "الناقص: " + esc(missing.join("، ")) + ". عالج بنداً واحداً ثم أعد التقييم."}</p></div>`;
   }
   saveState(); updateStats(); renderJobHub();
   document.querySelectorAll("[data-build]").forEach(b => {
@@ -8276,7 +8448,7 @@ function renderPortfolioSite(){
     <div><h4 style="margin-top:0">معاينة موقعك</h4>
     <iframe class="job-preview" id="sitePreview" sandbox="" title="معاينة موقع البورتفوليو" style="height:520px"></iframe></div>
   </div>`;
-  const frame = $("#sitePreview"); if (frame) frame.srcdoc = portfolioSiteHtml();
+  const frame = $("#sitePreview"); if (frame) setFrameDoc(frame, portfolioSiteHtml());
 }
 let editingAppId = null, appFilter = "all";
 const APP_STATUSES = ["تم التقديم", "قيد المراجعة", "مقابلة", "اختبار تقني", "عرض عمل", "مرفوض", "منسحب"];
@@ -8508,7 +8680,7 @@ document.addEventListener("click", (event) => {
     saveState(); renderBuild(); toast("عاد كود البداية؛ إنجازك السابق محفوظ"); return; }
   if (event.target.closest("[data-build-download]")){
     const ch = BUILD_CHALLENGES.find(x => x.id === activeBuild), d = buildData(ch.id);
-    const blob = new Blob([buildPreviewDoc(d)], { type:"text/html;charset=utf-8" });
+    const blob = new Blob([buildChallengeDoc(d)], { type:"text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url; a.download = "idris-build-" + ch.id + ".html";
     document.body.appendChild(a); a.click(); a.remove();
@@ -8644,12 +8816,12 @@ document.addEventListener("input", (event) => {
   if (buildCode){
     const d = buildData(activeBuild);
     d[buildCode.dataset.buildCode] = buildCode.value.slice(0, 60000);
-    const frame = $("#buildPreview"); if (frame) frame.srcdoc = buildPreviewDoc(d);
+    const frame = $("#buildPreview"); if (frame) setFrameDoc(frame, buildChallengeDoc(d));
     scheduleSave(); return; }
   const siteField = event.target.closest("[data-site-field]");
   if (siteField){
     ensureJob().portfolioSite[siteField.dataset.siteField] = siteField.value.slice(0, 4000);
-    const frame = $("#sitePreview"); if (frame) frame.srcdoc = portfolioSiteHtml();
+    const frame = $("#sitePreview"); if (frame) setFrameDoc(frame, portfolioSiteHtml());
     scheduleSave(); return; }
   if (event.target.id === "bugCode" && bugSession) bugSession.code = event.target.value;
 });
@@ -8921,8 +9093,7 @@ function renderMap(){
      const openBtn=document.querySelector('[data-open="'+key+'"]');
      if(openBtn){openBtn.click();}
      else{const unlockBtn=document.querySelector('[data-unlock="'+key+'"]');
-       if(unlockBtn){unlockBtn.scrollIntoView({behavior:"smooth",block:"center"});
-         toastV("هذا الدرس مقفل بالكوينز: افتحه من هنا لبدئه");}
+       if(unlockBtn){unlockBtn.click();}
        else toastV("ابحث عن الدرس في منهج مسار "+TRACK_NAME[t.track]);}
    }
    if(act==="toggle")card.classList.toggle("open");
@@ -9082,13 +9253,16 @@ function openLesson(key){
  const open=document.querySelector('[data-open="'+key+'"]');
  if(open){open.click();return;}
  const unlock=document.querySelector('[data-unlock="'+key+'"]');
- if(unlock){unlock.scrollIntoView({behavior:"smooth",block:"center"});toast5("افتح الدرس بالكوينز من هنا وابدأ فوراً");}
+ if(unlock){unlock.click();}
 }
 function openLab(track,code){
  const ov=$5("#v3-overlay");if(ov)ov.classList.remove("open");document.body.style.overflow="";
  const lab=document.querySelector('[data-tab="lab"]');if(lab)lab.click();
  const pill=document.querySelector('[data-lab-track="'+track+'"]');if(pill)pill.click();
  if(code){const id={html:"#htmlInput",css:"#cssInput",js:"#codeInput",playground:"#htmlInput"}[track];
+  /* كود HTML جديد في اللعب الحر: صفّر JS الافتراضي أولاً حتى لا يبحث عن زر غير موجود */
+  if(track==="playground"){const js=document.querySelector("#codeInput");
+   if(js)js.value="// ابنِ متطلبات العميل هنا\n";}
   const input=document.querySelector(id);
   if(input){input.value=code;input.dispatchEvent(new Event("input",{bubbles:true}));}}
 }
@@ -9231,7 +9405,9 @@ let reviewHintLevel=0,lastFindings=[];
 function analyzeCode(lang,code){
  const f=[];const add=(sev,title,tip)=>f.push({sev,title,tip});
  const lines=code.split("\n");
- if(!code.trim()){add("high","الكود فاضي","الصق كودك أو حمّله من المختبر وأنا أراجعه لك سطر سطر.");return f;}
+ if(typeof validateCodeSyntax==="function")
+  validateCodeSyntax(lang,code).forEach(e=>{if(code.trim())add("error","الكود مش سليم",e);});
+ if(!code.trim()){add("fatal","الكود فاضي","الصق كودك أو حمّله من المختبر وأنا أراجعه لك سطر سطر.");return f;}
  if(lang==="js"){
   if(/\bvar\s/.test(code))add("med","لسه بتستخدم var","بدّلها بـ const أولاً، وlet بس لما القيمة تتغير. var نطاقها بيخدع.");
   if(/[^=!<>]==[^=]/.test(code))add("high","مقارنة == بدل ===","== بتحوّل الأنواع وبتعمل مفاجآت. استخدم === دايماً.");
@@ -9296,15 +9472,16 @@ function renderReview(){
  $5("#v5-review-run").onclick=()=>{
   reviewHintLevel=0;
   lastFindings=analyzeCode($5("#v5-review-lang").value,$5("#v5-review-code").value);
-  const penalty=lastFindings.reduce((s,f)=>s+(f.sev==="high"?18:f.sev==="med"?8:0),0);
-  const score=Math.max(5,100-penalty);
+  const penalty=lastFindings.reduce((s,f)=>s+(f.sev==="fatal"?100:f.sev==="error"?40:f.sev==="high"?18:f.sev==="med"?8:0),0);
+   let score=Math.max(0,100-penalty);
+  if(lastFindings.some(f=>f.sev==="error"))score=Math.min(score,59);
   $5("#v5-review-out").innerHTML=`
    <div style="display:flex;gap:16px;align-items:center;margin-top:16px;flex-wrap:wrap">
     <div class="v5-score" style="color:${score>=85?"var(--green)":score>=60?"var(--amber)":"var(--red)"}">${score}</div>
     <div><b>درجة جودة الكود من 100</b><p style="color:var(--muted);margin:2px 0">
     ${score>=85?"شغل محترف، كمّل كده":score>=60?"أساس كويس وفي ملاحظات تتصلح":"في مشاكل مهمة، صلّح الأحمر الأول"}</p></div></div>
    ${lastFindings.map(f=>`<div class="v5-finding">
-     <b class="v5-sev-${f.sev}">${f.sev==="high"?"مهم":f.sev==="med"?"لاحظ":"ممتاز"}</b>
+     <b class="v5-sev-${f.sev}">${f.sev==="fatal"||f.sev==="error"?"خطأ":f.sev==="high"?"مهم":f.sev==="med"?"لاحظ":"ممتاز"}</b>
      <div><b>${esc5(f.title)}</b><div style="color:var(--muted)">${esc5(f.tip)}</div></div></div>`).join("")}`;};
  $5("#v5-review-hint").onclick=()=>{
   if(!lastFindings.length){toast5("راجع الكود الأول وبعدين اطلب تلميح");return;}
@@ -9408,12 +9585,12 @@ function renderClient(){
 }
 /* ===== 5) تحدي جماعي 30 يوماً ===== */
 function renderCohort(){
- const names=[["سارة","#e34f26",86],["عمر","#1572b6",74],["نور","#7c3aed",68],["يوسف","#0e9f6e",61],["مريم","#d97706",54],["خالد","#0891b2",47]];
+ const names=[["سارة","#1d4ed8",86],["عمر","#0284c7",74],["نور","#2563eb",68],["يوسف","#0369a1",61],["مريم","#3b82f6",54],["خالد","#075985",47]];
  const joined=!!v5.cohort;
  const day=joined?Math.min(30,Math.floor((Date.now()-v5.cohort.start)/86400000)+1):0;
  const myPct=Math.round(Object.keys(v5.checkins).length/30*100);
  const rows=[...names.map(([n,c,p])=>({n,c,p,me:false})),
-  {n:"أنت",c:"#f59e0b",p:myPct,me:true}].sort((a,b)=>b.p-a.p);
+  {n:"أنت",c:"#38bdf8",p:myPct,me:true}].sort((a,b)=>b.p-a.p);
  $5("#v5-view-cohort").innerHTML=`
  <article class="v5-card"><h3>تحدي 30 يوماً: دفعة واحدة، هدف واحد</h3>
  <p>درس واحد وتحدي واحد كل يوم لمدة 30 يوماً، مع زميل مذاكرة ولقاء مراجعة أسبوعي. الالتزام الجماعي هو ما يرفع الإكمال فعلاً.</p>
@@ -9503,39 +9680,70 @@ function renderProfile(){
 }
 /* ===== 7) الخطط والأسعار المحلية ===== */
 const PRICES={
- eg:{label:"مصر",cur:"جنيه",pro:749,cohort:2499,b2b:4999,pay:"فودافون كاش · إنستاباي · بطاقة"},
- gulf:{label:"الخليج",cur:"ريال",pro:149,cohort:499,b2b:999,pay:"مدى · STC Pay · Apple Pay · بطاقة"},
- global:{label:"عالمي",cur:"$",pro:49,cohort:149,b2b:299,pay:"بطاقة · PayPal"}};
+ eg:{label:"مصر",cur:"جنيه",pro:749,cohort:2499,b2b:4999,pay:"فودافون كاش ‎+201064178928‎"},
+ gulf:{label:"الخليج",cur:"ريال",pro:149,cohort:499,b2b:999,pay:"تواصل واتساب لترتيب الدفع"},
+ global:{label:"عالمي",cur:"$",pro:49,cohort:149,b2b:299,pay:"تواصل واتساب لترتيب الدفع"}};
 let installPrompt=null;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
 function renderPricing(){
  const p=PRICES[v5.region];
- const tier=(id,name,price,per,feats,featured)=>`
+ const waPlan=(name,price)=>"https://wa.me/966543769043?text="+encodeURIComponent(
+  "أريد الاشتراك في أكاديمية إدريس — خطة "+name+" ("+price.toLocaleString("ar-EG")+" "+p.cur+"، "+p.label+"). سأرسل إثبات الدفع هنا لاستلام كود التفعيل.");
+ const proActive=(()=>{try{return localStorage.getItem("idris-pro-unlocked-v1")==="1";}catch(e){return false;}})();
+ const tier=(id,name,price,per,feats,featured)=>{
+  const cta=id==="free"
+   ? `<button class="btn" data-plan-free type="button">ابدأ أول درسين مجاناً</button>`
+   : (id==="pro"&&proActive)
+     ? `<button class="btn" type="button" disabled>اشتراكك مفعّل ✓</button>`
+     : `<a class="btn ${featured?"btn-yellow":""}" target="_blank" rel="noopener" href="${waPlan(name,price)}">اشترك واتساب</a>`;
+  return `
  <article class="v5-card ${featured?"featured":""}">
   ${featured?'<span class="v3-tag js">الأكثر قيمة</span>':""}
   <h3>${name}</h3><div class="v5-price">${price===0?"مجاني":price.toLocaleString("ar-EG")+" "+p.cur}
   <small>${per}</small></div>
   <ul>${feats.map(f=>"<li>"+f+"</li>").join("")}</ul>
-  <div class="v3-actions"><button class="btn ${featured?"btn-yellow":""}" data-plan="${id}" type="button">
-   ${v5.plan===id?"خطتك الحالية ✓":"اختر "+name}</button></div></article>`;
+  <div class="v3-actions">${cta}</div></article>`;};
  $5("#v5-view-pricing").innerHTML=`
  <div class="v3-tools">
   ${Object.entries(PRICES).map(([k,v])=>
    `<button class="v3-filter ${v5.region===k?"active":""}" data-region="${k}" type="button">${v.label}</button>`).join("")}
   <span style="color:var(--muted)">الدفع: ${p.pay}</span></div>
  <div class="v5-grid">
-  ${tier("free","البداية",0,"للأبد",["مسارات HTML وCSS وJavaScript الأساسية","المختبر والتحدي اليومي","أول 7 أيام وبطاقات الذاكرة"],false)}
+  ${tier("free","البداية",0,"للأبد",["أول درسين HTML مفتوحين بالكامل","المختبر والتحدي اليومي","بطاقات الذاكرة وتدريبات الكود"],false)}
   ${tier("pro","Pro",p.pro,"/ سنة",["كل 179 درساً و46 مستوى","إدريس يراجع كودك بلا حدود","محاكي العميل ومسار AI-Native","ملف مهارات موثّق وسوق مهام الخريجين"],true)}
   ${tier("cohort","دفعة مباشرة",p.cohort,"/ 30 يوماً",["كل مزايا Pro","دفعة جماعية وزميل مذاكرة","لقاء مراجعة أسبوعي مع مدرب","مشروع عميل بمتابعة وتقييم"],false)}
   ${tier("b2b","مدارس ومراكز",p.b2b,"/ فصل سنوياً",["لوحة معلم وفصول وواجبات","تقارير تقدم لكل طالب","شهادات باسم جهتك","دعم وإعداد للفريق"],false)}
  </div>
+ <article class="v5-card pay-card" style="margin-top:14px"><h3>إزاي تشترك؟ 3 خطوات</h3>
+ <ol class="pay-steps">
+  <li><b>ادفع</b> ${v5.region==="eg"
+    ? `فودافون كاش على <span class="pay-num" dir="ltr">+201064178928</span>
+       <button class="btn btn-sm" type="button" data-copy-vf>انسخ الرقم</button>`
+    : "تواصل واتساب لترتيب الدفع من منطقتك"}</li>
+  <li><b>ابعت إثبات الدفع</b> واتساب على <span class="pay-num" dir="ltr">0543769043</span>
+      واكتب اسم الخطة.</li>
+  <li><b>استلم كود التفعيل</b> وفعّله من أي درس مقفل داخل الأكاديمية، فيفتح الكل فوراً.</li>
+ </ol>
+ <div class="v3-actions"><a class="btn btn-yellow" target="_blank" rel="noopener"
+  href="${waPlan("Pro",p.pro)}">اطلب الاشتراك واتساب</a></div></article>
  <article class="v5-card" style="margin-top:14px"><h3>ثبّت الأكاديمية على هاتفك</h3>
  <p>تعمل دون اتصال بعد التثبيت، ودروسك وتقدمك على جهازك. في حزمة النشر ملفات PWA جاهزة للرفع على أي استضافة.</p>
- <div class="v3-actions"><button class="btn btn-yellow" id="v5-install" type="button">تثبيت التطبيق</button>
- <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("أريد الاشتراك في أكاديمية إدريس خطة "+v5.plan+" ("+p.label+")")}">اطلب الاشتراك واتساب</a></div></article>`;
+ <div class="v3-actions"><button class="btn btn-yellow" id="v5-install" type="button">تثبيت التطبيق</button></div></article>`;
  $$5("[data-region]").forEach(b=>b.onclick=()=>{v5.region=b.dataset.region;save5();renderPricing();});
- $$5("[data-plan]").forEach(b=>b.onclick=()=>{v5.plan=b.dataset.plan;save5();renderPricing();
-  toast5("اخترت خطة "+b.dataset.plan+" — أكمل الطلب واتساب أو عند النشر بالدفع المحلي");});
+ const freeBtn=$5("[data-plan-free]");
+ if(freeBtn)freeBtn.onclick=()=>{
+  const ov=$5("#v3-overlay");if(ov)ov.classList.remove("open");document.body.style.overflow="";
+  const home=document.querySelector('[data-tab="home"]');if(home)home.click();
+  const clear=document.querySelector("#clearFiltersBtn");if(clear)clear.click();
+  const open=document.querySelector('[data-open="html-1"]');if(open)open.click();};
+ const copyBtn=$5("[data-copy-vf]");
+ if(copyBtn)copyBtn.onclick=async()=>{
+  const num="+201064178928";let ok=false;
+  try{await navigator.clipboard.writeText(num);ok=true;}catch(e){
+   const ta=document.createElement("textarea");ta.value=num;document.body.appendChild(ta);
+   ta.select();try{ok=document.execCommand("copy");}catch(_){}ta.remove();}
+  copyBtn.textContent=ok?"اتنسخ ✓":"انسخه يدوياً: "+num;
+  setTimeout(()=>{copyBtn.textContent="انسخ الرقم";},2500);};
  $5("#v5-install").onclick=async()=>{
   if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;}
   else toast5("من قائمة المتصفح اختر: إضافة إلى الشاشة الرئيسية");};
@@ -9615,8 +9823,7 @@ function openLesson6(key){
  setTimeout(()=>{const open=document.querySelector('[data-open="'+key+'"]');
   if(open){open.scrollIntoView({behavior:"smooth",block:"center"});open.click();}
   else{const un=document.querySelector('[data-unlock="'+key+'"]');
-   if(un){un.scrollIntoView({behavior:"smooth",block:"center"});
-    toast6("الدرس مقفل، افتحه بالكوينز من بطاقته");}}},80);
+   if(un){un.click();}}},80);
 }
 const TABS=[
  ["adaptive","مساري الذكي","v6"],["analytics","تحليلات","v6"],["exam","امتحان مراقب","v6"],
@@ -9988,7 +10195,7 @@ function renderMarket(){
   <span class="v5-avatar" style="background:var(--amber)">${esc6(n[3]||"م")}</span>
   <h3>${n}</h3><p>${s}<br>${d}</p>
   <div class="v3-actions"><a class="btn" target="_blank" rel="noopener"
-   href="https://wa.me/?text=${encodeURIComponent("أريد حجز جلسة إرشاد مع "+n+" في أكاديمية إدريس")}">احجز جلسة</a></div>
+   href="https://wa.me/966543769043?text=${encodeURIComponent("أريد حجز جلسة إرشاد مع "+n+" في أكاديمية إدريس")}">احجز جلسة</a></div>
  </article>`).join("")}</div>`;
  $$6("[data-apply]").forEach(b=>b.onclick=()=>{
   st.applications.push(+b.dataset.apply);save6();renderMarket();
@@ -10025,9 +10232,9 @@ function renderPartners(){
   st.partners[+sel.dataset.partnerStatus].status=sel.value;save6();});
 }
 /* ===== V8: توسع عالمي وتطبيق ===== */
-const COUNTRIES={eg:["مصر","جنيه","فودافون كاش وإنستاباي"],sa:["السعودية","ريال","مدى وSTC Pay"],
- ae:["الإمارات","درهم","Apple Pay وبطاقة"],ma:["المغرب","درهم مغربي","بطاقة محلية"],
- global:["عالمي","$","بطاقة وPayPal"]};
+const COUNTRIES={eg:["مصر","جنيه","فودافون كاش ‎+201064178928‎"],sa:["السعودية","ريال","تواصل واتساب 0543769043 لترتيب الدفع"],
+ ae:["الإمارات","درهم","تواصل واتساب 0543769043 لترتيب الدفع"],ma:["المغرب","درهم مغربي","تواصل واتساب 0543769043 لترتيب الدفع"],
+ global:["عالمي","$","تواصل واتساب 0543769043 لترتيب الدفع"]};
 const TERMS=[["درس","Lesson"],["مستوى","Level"],["مشروع","Project"],["اختبار","Quiz"],
  ["مختبر الكود","Code Lab"],["مراجعة متباعدة","Spaced Repetition"],["ملف مهارات","Skill Profile"],
  ["محاكي العميل","Client Simulator"],["تحدي جماعي","Cohort Challenge"],["شهادة موثقة","Verified Certificate"]];
@@ -10288,8 +10495,8 @@ window.IdrisDeclutter={collapse:collapseUnits};
 (function(){
 "use strict";
 var WHATSAPP_NUMBER="966543769043";
-var CODE_HASHES=["d95af93dea163910881cf4aee9a7248a4cabc6cad6c3c0c738f1722344e53187", "49f48a70ded5e77dea6ac410f7cd5cdd964ead01e58c11496dec15af0054db36", "9ead6dc81d87f6c69a638edd312073a0efa6216cff16e27398dd8ac97dea4008", "6e7b079461ee1d1e831c6959bcc2958488c4b8fd795528e80ee891ad405d41e0", "a239a94770bd22131a89b054afe569402f0ddadd6d6f23d83f5b1dec314b3dc5", "29d889a9f2a86ccda12db75b7b8ea9dbbfd697dc72b94aa529d5992f8c96fe8a", "293c2d468924e6caa0cf0d43b05a45a7895251c6ba3e10a64751eba11c049129", "105ddb6ff42f1da5d87e143a398a1e1668798687dbbc8648e1f0df09dc368bff", "3932d7fe69482a0f5fe233484710b878380b0b7e0a3e88f36e0d7dfc6c1115c3", "667cdd27ca8a42661c4f26006a6003204c89f572e896fe10dd11d8cfe89ad625", "7095116e12ef5071653d6584bc1d989ecce2e5863ca087c984e7abb4d4be2d60", "017186d4701a970e993a0087392fbb22408d54fc849aff6c3181f254e54616d1", "7fa2fbc29610dff5fa58f77eebc92821d94c9f2cee7ef0bf7cb9187d610a4389", "74673fd7c64eaeecec56483611eaaec0b2a689960ae0f9898c92b757532ab0f1", "b2f77526acc4f73f9ec675b4de7aff99ae1699fe96f5e17c1b8783c970db2792", "6643826e18e5046ac446d67b443ad67930927a3e08eae78d80292b3ce15c0bc9", "a0d851f0e9c41d1984ef3bd8e7f0e580ed6abc58d31a3f2878b1404ac2935fd3", "72d91765fa30cf4b8ad26f817b66557117302367691bb07f8e25cdf99cd9d7f5", "e6bb4868b096c0307ec8c5df5cc1572229e04fefab5dfd6e3a6026143513fe9f", "e241a720ed92454e39af7f68a3f141f00e8561b2cdb9799f84533757f271eb1b", "dcf0f004e04de031282b134d3799218cb50ae85baddb649defeb7475b1486055", "8b67bfb44e3d79dc234c09eb5def0b5b9d8b7ebe83c5b657dc827f76d3806d0c", "470ea81ef364f4d983a8084ed648a25d39667e1531f96273c5320c35732d071a", "48d8d231a610b4e35fe64b9a7167fe48e19f7ab189b1828e36ac35a0e267bab3", "161c534656b34a4d55320a937bef00b5a6bc02522df2daacd957f9c8b71c8930", "6a0e55dc92b2f8232660e1b0637e91042015dd4fed59c7be5d8d11d7476d51e6", "0b5c69fa18bc4284421bb75b2513b6f9110bed015d16dd6f9a35d0a12786eb8a", "8ba8f58b97f5fe40dcf6bc74c9650ee880574fb2bf6d0c8fce174d558d3f207b", "bf69a3b614b32b4c373c80d96f7fdfb4f56ba4c2817e6046c3c9fbe62ba8f678", "e917ff014defc38e1603c6dfc4adbf6025a2d056c753abbb5f70fe6fec1e684c", "e18d8ed2c3a13d4485399022904641810d3a0719421618f1e5b314b11937fc60", "b1d49fe2054274723c55c551dd0650ad45fa335a5fc20e44306ddaf7ca373644", "b4a505075f716fc6b0d79490eca802fb993a3101ddd9fda9652343cf6f39421e", "10b4307ac264b2b2080932ddd54886cd8b84a236597c1d9ceb78efffb9d79200", "e827dff52b77cd1b77f817b8c54c949a2a9668ee95d489ab10e42b1689cd2d8c", "51d9be4c78182cce4b025deebd0e669a7f8272e0d6f87b131ad45f1c263c9f3f", "be6e92919fbf172cd2758bc736420bc741ce82fd405f165894fba6a91e8c458a", "fe3418c12f2e1ce83d1f4c68220cb563e6766075d3c3d6ed6f8e0921d01cff9a", "1eb235beb3d7178b69b0d867dbf77562cc8d7c6b064cfe1e480573d1c9daec02", "173a31fff0820572b5d52886eaf7f9f9975aed8254edd18f920c18326d05dbca", "2d0dac78deb410bdf6fea844ce7074860d70074f9969ea70123feb69b41cd6c1", "a9ec10f2153bb3625e4dd373100b311facd826625bdc136c3d38ffca382fb134", "614d10cd71bb3585affe4b68ead54c85db9a8f10132a83957377d98317838251", "3451901167bb85e07914a771c17e69b8f3d68b3a26b4757ebda6215f2e04ee13", "517dc0f022415a4e4257129d3aaf39b2305361b241ea18472d6000c79efa483a", "c77465589a74d9413c347f21fe4a48dc734c96f5b552a1ac3cee97ee2f32eb2b", "d3c3a4668e041972f2ce94c58813adbf447f9f4e3d4bc0618d977b3a8dcd45e2", "1ee3dfd2b9a2b78c720a4f350828841cc4c5255808bbd296098769bc5a69e365", "a96fc77f1a0031e4a3e257ee51c4ab1b8635fa50dceba9d42e439d13da12c404", "2d8e8b09e8e826df8512811aaf2ca5dc7d7b40a27e2db8c60c286844ea00c3f2"];
-var FREE={html:10,css:3,js:3,pro:1};
+var CODE_HASHES=["d95af93dea163910881cf4aee9a7248a4cabc6cad6c3c0c738f1722344e53187", "49f48a70ded5e77dea6ac410f7cd5cdd964ead01e58c11496dec15af0054db36", "9ead6dc81d87f6c69a638edd312073a0efa6216cff16e27398dd8ac97dea4008", "6e7b079461ee1d1e831c6959bcc2958488c4b8fd795528e80ee891ad405d41e0", "a239a94770bd22131a89b054afe569402f0ddadd6d6f23d83f5b1dec314b3dc5", "29d889a9f2a86ccda12db75b7b8ea9dbbfd697dc72b94aa529d5992f8c96fe8a", "293c2d468924e6caa0cf0d43b05a45a7895251c6ba3e10a64751eba11c049129", "105ddb6ff42f1da5d87e143a398a1e1668798687dbbc8648e1f0df09dc368bff", "3932d7fe69482a0f5fe233484710b878380b0b7e0a3e88f36e0d7dfc6c1115c3", "667cdd27ca8a42661c4f26006a6003204c89f572e896fe10dd11d8cfe89ad625", "7095116e12ef5071653d6584bc1d989ecce2e5863ca087c984e7abb4d4be2d60", "017186d4701a970e993a0087392fbb22408d54fc849aff6c3181f254e54616d1", "7fa2fbc29610dff5fa58f77eebc92821d94c9f2cee7ef0bf7cb9187d610a4389", "74673fd7c64eaeecec56483611eaaec0b2a689960ae0f9898c92b757532ab0f1", "b2f77526acc4f73f9ec675b4de7aff99ae1699fe96f5e17c1b8783c970db2792", "6643826e18e5046ac446d67b443ad67930927a3e08eae78d80292b3ce15c0bc9", "a0d851f0e9c41d1984ef3bd8e7f0e580ed6abc58d31a3f2878b1404ac2935fd3", "72d91765fa30cf4b8ad26f817b66557117302367691bb07f8e25cdf99cd9d7f5", "e6bb4868b096c0307ec8c5df5cc1572229e04fefab5dfd6e3a6026143513fe9f", "e241a720ed92454e39af7f68a3f141f00e8561b2cdb9799f84533757f271eb1b", "dcf0f004e04de031282b134d3799218cb50ae85baddb649defeb7475b1486055", "8b67bfb44e3d79dc234c09eb5def0b5b9d8b7ebe83c5b657dc827f76d3806d0c", "470ea81ef364f4d983a8084ed648a25d39667e1531f96273c5320c35732d071a", "48d8d231a610b4e35fe64b9a7167fe48e19f7ab189b1828e36ac35a0e267bab3", "161c534656b34a4d55320a937bef00b5a6bc02522df2daacd957f9c8b71c8930", "6a0e55dc92b2f8232660e1b0637e91042015dd4fed59c7be5d8d11d7476d51e6", "0b5c69fa18bc4284421bb75b2513b6f9110bed015d16dd6f9a35d0a12786eb8a", "8ba8f58b97f5fe40dcf6bc74c9650ee880574fb2bf6d0c8fce174d558d3f207b", "bf69a3b614b32b4c373c80d96f7fdfb4f56ba4c2817e6046c3c9fbe62ba8f678", "e917ff014defc38e1603c6dfc4adbf6025a2d056c753abbb5f70fe6fec1e684c", "e18d8ed2c3a13d4485399022904641810d3a0719421618f1e5b314b11937fc60", "b1d49fe2054274723c55c551dd0650ad45fa335a5fc20e44306ddaf7ca373644", "b4a505075f716fc6b0d79490eca802fb993a3101ddd9fda9652343cf6f39421e", "10b4307ac264b2b2080932ddd54886cd8b84a236597c1d9ceb78efffb9d79200", "e827dff52b77cd1b77f817b8c54c949a2a9668ee95d489ab10e42b1689cd2d8c", "51d9be4c78182cce4b025deebd0e669a7f8272e0d6f87b131ad45f1c263c9f3f", "be6e92919fbf172cd2758bc736420bc741ce82fd405f165894fba6a91e8c458a", "fe3418c12f2e1ce83d1f4c68220cb563e6766075d3c3d6ed6f8e0921d01cff9a", "1eb235beb3d7178b69b0d867dbf77562cc8d7c6b064cfe1e480573d1c9daec02", "173a31fff0820572b5d52886eaf7f9f9975aed8254edd18f920c18326d05dbca", "2d0dac78deb410bdf6fea844ce7074860d70074f9969ea70123feb69b41cd6c1", "a9ec10f2153bb3625e4dd373100b311facd826625bdc136c3d38ffca382fb134", "614d10cd71bb3585affe4b68ead54c85db9a8f10132a83957377d98317838251", "3451901167bb85e07914a771c17e69b8f3d68b3a26b4757ebda6215f2e04ee13", "517dc0f022415a4e4257129d3aaf39b2305361b241ea18472d6000c79efa483a", "c77465589a74d9413c347f21fe4a48dc734c96f5b552a1ac3cee97ee2f32eb2b", "d3c3a4668e041972f2ce94c58813adbf447f9f4e3d4bc0618d977b3a8dcd45e2", "1ee3dfd2b9a2b78c720a4f350828841cc4c5255808bbd296098769bc5a69e365", "a96fc77f1a0031e4a3e257ee51c4ab1b8635fa50dceba9d42e439d13da12c404", "2d8e8b09e8e826df8512811aaf2ca5dc7d7b40a27e2db8c60c286844ea00c3f2", "d28ca3742237b0a0179746d20951b7a7bd7d61b904dfe9ac5b62c95b19a5ed2a", "60db89b2d91c71453a84633a547690aadd5e00b68298c2bca6b5cefe2f1ff4fa", "358629d880ce0dce16663d2f572c21117f10bc97a224b3211de7036f816f5308", "d2eae0f787616afc4e63c37b203777fff92c6dd065d93c9a47e9bf59999b70a4", "6d9ac913c87c30cf7ab40fb66ab25a96554bfea0f59bafc49b11f9b6cb3d1fc7", "836a87c282f769dcdec2ed3244d94299c5e610939b154062a99d70e3e96f370c", "88753d3b1030fa71074436be4b1fea11a946988404917f8f131633017da407e9", "22e890e18c44507d9f729fa878901ff9be262189bc9df1bdc3ddac7526440f46", "a95028259f92c846a38d0525fb227a40f1ea96cbd510cca19afde958cc2aa1ed", "0eb2b77e10924152abcd9aeedf8c54f5a9b07dae62bebd422427eefd20e525e6", "6f7911a113d244fec54ead5a03a76a9e7d7084b66c33c453a5c1c854705bb14b", "a20dfdda2adb6b36cc4c8e8666e07059502ee88c79d1e9a3d14b6853da710d86", "d9320e98e398cc2489ae4cd7271687ef81dc148d63212b3ed6853a452b9ebd48", "fd24e8db6c31436fdfaf88820acad867a51303cf8dd1579844095f6ecc8e25a4", "344e660ad44d7b53155b4042d31b4620cd338012e9a6d505a9e00b99f9b23b15", "45d46514a7d4984e21631f1011eb681c14032173b10e4dd56f2b726431093818", "eddff291e4e6e48eb4b5d2e7b842c69548e22200457b42cd0f244af297e39fc2", "6188c1b50d9de3add8638ca67556a53243caf4b25b446293af34e6c252716030", "dea11e0ea58d33bdb24b3d66d80f27b73d820aeb3813028b3e4962abb07d30ab", "ef5b46cd8cd7a66ab967a8fe7531e6a218a5a87485f03616b7ad80e86dad9b43", "2ca3cc9d547926419f88bdb5ad8c040bb555674cea5cb766bbf069f8100e5217", "6ceea74ec8ae48542ebd4e2bf1945c3bb218e44dec851f2224cac37b67987140", "aaa7e9efd7e00df487aae442d40e899cf3283b2954b6da85c6ffafb15becde84", "70f109d68a213eb2a6633959a97173ad8ab29ae4b972566e0aaa77aca907c8de", "189743cd47e9d689510d35339ba02981462998ee36d83212bb0bd6d1dca330f1", "05413eff18f84172dbdf7e43eb1d15028998fdbd7b9887a20550eb20bd57cb3c", "8bf9ea9cef6c7ef581df871c76329057c674089e505c94ee9d7cf17a642dd732", "0e6886d046db35143fa498813bad0cd4a3f3419fc04e9605e62b8e8158fc24df", "d5e2ab23655de9c73197a2cd6ca7bba0c0fca2e4138e8645bb61ae7918071ffa", "3b78a5bd4adc4b9bd6694273b53c54dd0bcb6d116d06ad75819c141c1eb3f9b4", "4b4112b79863bd49ca97adc9da66a17efe8ab17045f7b4c0542c7a5b19822207", "34035ca67e25c10fead9ccb8f2007fabcf09e0d32e395e524208da3ed534d6d9", "e877b0c87f4b19eba1754ba8a218aaa157e5e1080b67d9b74ee64a449b7595bc", "44bd8294a9a296272aaed646f71a7cf9fce399ae652b16ab809d625080923e57", "ab1b60a645fb31c42db09fdb1623e61f58d3df7335177d8d192dafab03a867be", "80657c1aa13f55c41b4711b4688487b9964f220a0717b3f34a0af0e492abbb9f", "c282d04a1d79bc1a04cf8ea34344966dbf66e7dfe0d544142c10ea4bb9b8a99e", "524c8074c26767388a0d336e440934e550f61cdad75de2cdbc838905d2f06b81", "e6738337f31660f5f7ed96a6718bcb24510d24c427e3cad2a686424851dabd27", "47ef323f84678dcd80d9699117f5f520934bf8c2d6d878a3c96f8d947a8cfb1f", "8908dba058478eb5b2dca494b03d5c38d6365016dd3da56022c24d04fb5b29ee", "bd540ff54cb99f8315a4a6a3da9d551f2ceceffe742572bf757a76bac244a2d5", "fb37c4173055f5ecbcb59bfe697018492bf189608a8322a254fd78e9c17e788c", "7e06384470a48e7649c04c4b603c454f5250a04d1bd5995a8bc6f1e017c01400", "d7f5c1f49b0a05a7d681d7463a7fd666a30b493ad46b3fb423a7ecadf790192c", "3e75e2baf426ff670fc0d5dee618a3a8dc1874c867c95810e4f53dde1f5eec27", "09e359940854eb2ba2ddedea3ea2a7b93ea408bf0ca45d3bdb3599a5eac9c9db", "f3053410c76438948102290e5727cadced6e0ee45d2d8c8ec1f962ac41383a37", "c319641de757868f4d9b5d2a6df61bca66c910abf8a4888a68885a58ce0c87a9", "7f55d662649e05237b7b0fcfed8ef7d704342180ee0c3dff5bc9a17d550a72d4"];
+var FREE={html:2};
 var KEY="idris-pro-unlocked-v1";
 function isPro(){try{return localStorage.getItem(KEY)==="1";}catch(e){return false;}}
 function isFree(track,id){return id<=(FREE[track]||0);}
@@ -10298,7 +10505,7 @@ var modal=document.getElementById("idris-paywall");
 var msg=document.getElementById("pw-msg");
 var input=document.getElementById("pw-code");
 var wa=document.getElementById("pw-wa");
-var text=encodeURIComponent("أريد الاشتراك في أكاديمية إدريس باقة Pro. أرسل لي طريقة الدفع وكود التفعيل.");
+var text=encodeURIComponent("أريد الاشتراك في أكاديمية إدريس — خطة Pro (749 جنيه / 149 ريال). سأرسل إثبات الدفع هنا لاستلام كود التفعيل.");
 wa.href=WHATSAPP_NUMBER?("https://wa.me/"+WHATSAPP_NUMBER+"?text="+text):("https://wa.me/?text="+text);
 function openModal(title){
  document.getElementById("pw-lesson").textContent=title||"";
@@ -10307,6 +10514,16 @@ function openModal(title){
 }
 function closeModal(){modal.classList.remove("open");}
 document.getElementById("pw-close").addEventListener("click",closeModal);
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("open"))closeModal();});
+var copyBtn=document.getElementById("pw-copy");
+if(copyBtn)copyBtn.addEventListener("click",async function(){
+ var num="+201064178928",ok=false;
+ try{await navigator.clipboard.writeText(num);ok=true;}catch(e){
+  var ta=document.createElement("textarea");ta.value=num;document.body.appendChild(ta);
+  ta.select();try{ok=document.execCommand("copy");}catch(_){}ta.remove();}
+ copyBtn.textContent=ok?"اتنسخ ✓":"انسخه يدوياً: "+num;
+ setTimeout(function(){copyBtn.textContent="انسخ الرقم";},2500);
+});
 modal.addEventListener("click",function(e){if(e.target===modal)closeModal();});
 async function sha256(str){
  var buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
@@ -10320,7 +10537,7 @@ async function activate(){
   var h=await sha256(code);
   if(CODE_HASHES.indexOf(h)>=0){
    try{localStorage.setItem(KEY,"1");}catch(e){}
-   msg.style.color="#86efac"; msg.textContent="تم التفعيل! كل دروس Pro مفتوحة دلوقتي 🎉";
+   msg.style.color="#86efac"; msg.textContent="تم التفعيل! كل دروس الأكاديمية مفتوحة دلوقتي 🎉";
    setTimeout(function(){closeModal();location.reload();},900);
   }else{
    msg.style.color=""; msg.textContent="الكود غير صحيح، راجعه وحاول تاني.";
@@ -10342,4 +10559,201 @@ document.addEventListener("click",function(e){
  openModal(h?h.textContent.trim():"");
 },true);
 window.IdrisPaywall={isPro:isPro,open:openModal,free:FREE};
+})();
+
+/* ===== زر رجوع بسجل تنقل داخلي + زر رجوع المتصفح =====
+   طبقة واحدة تلتقط كل انتقال من حالة DOM الفعلية (عرض/درس/مختبر/تبويب لوحة)
+   بدل تعديل كل زر، والرجوع المتكرر يمشي عكسياً بالترتيب الذي زاره المستخدم. */
+(function(){
+"use strict";
+var btn=document.getElementById("navBackBtn"); if(!btn) return;
+var stack=[], ptr=-1, restoring=false, pendingScroll=null, timer=null, historyOk=true;
+function q(s){return document.querySelector(s);}
+function activeTab(){
+  var b=q(".v3-tabs .v3-tab.active"); if(!b) return null;
+  return b.dataset.v3Tab||b.dataset.v5Tab||b.dataset.v678Tab||null;
+}
+function snap(){
+  var overlay=q("#v3-overlay"), overlayOpen=!!(overlay&&overlay.classList.contains("open"));
+  var editors=null;
+  if(currentView==="lab"){
+    editors={};
+    ["codeInput","htmlInput","cssInput","cssHtmlInput"].forEach(function(id){
+      var el=document.getElementById(id); editors[id]=el?el.value:"";
+    });
+  }
+  return {
+    view:currentView,
+    lesson:(currentView==="lesson"||currentView==="quiz")?state.last.lessonKey:null,
+    lab:currentView==="lab"?state.labTrack:null,
+    chal:currentView==="lab"?state.activeChallenge:null,
+    proj:currentView==="lab"?state.activeProject:null,
+    projTrack:currentView==="lab"?state.activeProjectTrack:null,
+    overlay:overlayOpen, tab:overlayOpen?activeTab():null,
+    drawer:!!(q("#settingsDrawer")&&q("#settingsDrawer").classList.contains("open")),
+    paywall:!!(q("#idris-paywall")&&q("#idris-paywall").classList.contains("open")),
+    lang:(state.filters&&state.filters.lang)||"all",
+    scrollY:window.scrollY, overlayScroll:overlay?overlay.scrollTop:0,
+    editors:editors,
+    quiz:(currentView==="quiz"&&typeof quiz!=="undefined"&&quiz)?{
+      kind:quiz.kind,key:quiz.key,track:quiz.track,idx:quiz.idx,
+      answers:quiz.answers.slice(),score:quiz.score,earned:quiz.earned||0}:null
+  };
+}
+function keyOfSnap(s){
+  return [s.view,s.lesson,s.lab,s.chal,s.proj,s.overlay,s.tab,s.drawer,s.paywall,
+    s.view==="home"?s.lang:""].join("|");
+}
+function updateBtn(){ btn.disabled=ptr<=0; }
+function hist(method){
+  if(!historyOk) return;
+  try{ history[method]({idrisNav:ptr},"",location.href); }
+  catch(e){ historyOk=false; }
+}
+function check(){
+  if(restoring) return;
+  var s=snap(), cur=stack[ptr];
+  if(!cur){ stack=[s]; ptr=0; hist("replaceState"); }
+  else if(keyOfSnap(s)===keyOfSnap(cur)){
+    cur.editors=s.editors; cur.quiz=s.quiz; cur.lang=s.lang;
+    if(pendingScroll&&Date.now()-pendingScroll.t>700) pendingScroll=null;
+  }else{
+    if(pendingScroll){ cur.scrollY=pendingScroll.y; cur.overlayScroll=pendingScroll.o; pendingScroll=null; }
+    stack=stack.slice(0,ptr+1); stack.push(s); ptr++;
+    if(stack.length>120){ stack.shift(); ptr--; }
+    hist("pushState");
+  }
+  updateBtn();
+}
+function schedule(){ clearTimeout(timer); timer=setTimeout(check,80); }
+new MutationObserver(schedule).observe(document.body,
+  {subtree:true,attributes:true,attributeFilter:["class","hidden"]});
+document.addEventListener("click",function(){
+  if(restoring) return;
+  var overlay=q("#v3-overlay");
+  pendingScroll={y:window.scrollY,o:overlay?overlay.scrollTop:0,t:Date.now()};
+  schedule(); setTimeout(check,380);
+},true);
+document.addEventListener("keydown",function(){ schedule(); setTimeout(check,380); },true);
+window.addEventListener("scroll",function(){
+  if(restoring||pendingScroll||!stack[ptr]) return;
+  stack[ptr].scrollY=window.scrollY;
+},{passive:true});
+var overlayEl=q("#v3-overlay");
+if(overlayEl) overlayEl.addEventListener("scroll",function(){
+  if(restoring||pendingScroll||!stack[ptr]) return;
+  stack[ptr].overlayScroll=overlayEl.scrollTop;
+},{passive:true});
+
+function restore(s){
+  restoring=true;
+  var menu=q("#headerMenu"); if(menu) menu.hidden=true;
+  var overlay=q("#v3-overlay");
+  if(s.overlay&&overlay){
+    overlay.classList.add("open"); document.body.style.overflow="hidden";
+    if(s.tab){
+      var tabBtn=q('[data-v3-tab="'+s.tab+'"],[data-v5-tab="'+s.tab+'"],[data-v678-tab="'+s.tab+'"]');
+      if(tabBtn) tabBtn.click();
+    }
+  }else if(overlay){
+    overlay.classList.remove("open"); document.body.style.overflow="";
+  }
+  if(s.view==="lesson"&&s.lesson){
+    if(typeof idrisCanOpen==="function"&&!idrisCanOpen(s.lesson)){
+      showView("home",false);
+      if(window.IdrisPaywall) window.IdrisPaywall.open("");
+    }else openLesson(s.lesson);
+  }else if(s.view==="quiz"&&s.quiz){
+    if(s.quiz.kind==="exam") startExam(s.quiz.track);
+    else if(s.quiz.kind==="review") startReview();
+    else startQuiz(s.quiz.key);
+    if(typeof quiz!=="undefined"&&quiz&&s.quiz.answers.length){
+      quiz.idx=Math.min(s.quiz.idx,quiz.questions.length-1);
+      quiz.answers=s.quiz.answers.slice(); quiz.score=s.quiz.score; quiz.earned=s.quiz.earned;
+      renderQuestion();
+      var ans=quiz.answers[quiz.idx];
+      if(ans){
+        quiz.answered=true;
+        document.querySelectorAll(".option").forEach(function(o,i){
+          o.disabled=true;
+          if(i===ans.correctIdx) o.classList.add("correct");
+          else if(i===ans.choice) o.classList.add("wrong");
+        });
+        var fb=q("#quizFeedback");
+        if(fb){ fb.className="feedback show "+(ans.correct?"ok":"bad");
+          fb.innerHTML="<b>"+(ans.correct?"إجابة صحيحة! أحسنت.":"إجابة خاطئة.")+"</b>"+esc(ans.why); }
+        var nx=q("#quizNextBtn"); if(nx) nx.classList.add("show");
+      }
+    }
+  }else if(s.view==="lab"){
+    showView("lab",false);
+    if(s.lab&&s.lab!==state.labTrack) setLabTrack(s.lab);
+    if(s.proj!==null&&s.proj!==undefined&&s.projTrack) selectProject(s.projTrack+"-"+s.proj);
+    else if(s.chal!==null&&s.chal!==undefined) selectChallenge(s.chal,false);
+    else if(state.activeChallenge!==null||state.activeProject!==null) selectChallenge(null,false);
+    if(s.editors){
+      Object.keys(s.editors).forEach(function(id){
+        var el=document.getElementById(id); if(el) el.value=s.editors[id];
+      });
+      if(typeof refreshEditors==="function") refreshEditors(true);
+      if(state.labTrack!=="js"&&typeof updatePreview==="function") updatePreview();
+    }
+  }else{
+    showView(s.view,false);
+    if(s.view==="home"&&s.lang&&state.filters&&s.lang!==state.filters.lang) setLangFilter(s.lang);
+    if(s.view==="sim"&&typeof renderSim==="function") renderSim();
+    if(s.view==="interview"&&typeof renderInterview==="function") renderInterview();
+    if(s.view==="plan"&&typeof renderPlan==="function") renderPlan();
+  }
+  if(typeof setDrawer==="function") setDrawer(!!s.drawer);
+  var pw=q("#idris-paywall"); if(pw) pw.classList.toggle("open",!!s.paywall);
+  setTimeout(function(){
+    window.scrollTo({top:s.scrollY,behavior:"instant"});
+    if(overlay) overlay.scrollTop=s.overlayScroll;
+    restoring=false; pendingScroll=null; updateBtn();
+  },90);
+}
+btn.addEventListener("click",function(){
+  if(ptr<=0) return;
+  if(historyOk) history.back();
+  else{ ptr--; restore(stack[ptr]); }
+});
+window.addEventListener("popstate",function(e){
+  var idx=e.state&&typeof e.state.idrisNav==="number"?e.state.idrisNav:null;
+  if(idx!==null&&stack[idx]&&idx!==ptr){ ptr=idx; restore(stack[ptr]); }
+  else if(idx===null&&ptr>0){ ptr--; restore(stack[ptr]); }
+});
+window.IdrisNav={
+  keys:function(){ return stack.map(keyOfSnap); },
+  ptr:function(){ return ptr; },
+  historyOk:function(){ return historyOk; }
+};
+setTimeout(check,350);
+updateBtn();
+})();
+
+/* زر «الأعلى» العائم: يظهر بعد النزول ويختفي عند القمة، ويعمل داخل لوحة الإتقان أيضاً */
+(function(){
+"use strict";
+var btn=document.getElementById("toTopBtn"); if(!btn) return;
+var overlay=document.getElementById("v3-overlay");
+function scroller(){
+  return (overlay&&overlay.classList.contains("open"))?overlay:window;
+}
+function pos(){ var s=scroller(); return s===window?window.scrollY:s.scrollTop; }
+function update(){
+  var show=pos()>600;
+  btn.classList.toggle("show",show);
+  btn.setAttribute("aria-hidden",String(!show));
+  btn.tabIndex=show?0:-1;
+}
+window.addEventListener("scroll",update,{passive:true});
+if(overlay) overlay.addEventListener("scroll",update,{passive:true});
+new MutationObserver(update).observe(document.body,
+  {subtree:true,attributes:true,attributeFilter:["class"]});
+btn.addEventListener("click",function(){
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  scroller().scrollTo({top:0,behavior:reduce?"instant":"smooth"});
+});
+update();
 })();
