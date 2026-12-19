@@ -65,6 +65,27 @@
     <div class="coins" title="رصيد الكوينز"><svg class="ic" aria-hidden="true"><use href="#i-coins"/></svg><span id="coinCount">150</span><span class="coin-word">كوين</span></div>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="فتح القائمة" aria-expanded="false" aria-controls="headerMenu" title="القائمة: البحث والمسارات والتقدم والإعدادات"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
   </div>
+  <nav class="mobile-segments" aria-label="تقسيمات الأكاديمية">
+    <button class="segment-btn" id="learnSegmentBtn" type="button" aria-expanded="false" aria-controls="mobileSectionsMenu" aria-haspopup="true">تعلّم <span class="segment-chev" aria-hidden="true">▾</span></button>
+    <button class="segment-btn" data-section="projects" type="button">مشاريع</button>
+    <button class="segment-btn" data-section="questions" type="button">أسئلة</button>
+    <button class="segment-btn" data-section="tools" type="button">أدوات</button>
+    <button class="segment-btn" data-section="ai" type="button">عصر AI</button>
+  </nav>
+  <div class="mobile-sections" id="mobileSectionsMenu" hidden>
+    <div class="mobile-sections-grid">
+      <button class="mobile-section-item" data-section="tracks" type="button"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>مسارات</span><small data-count-for="tracks"></small></button>
+      <button class="mobile-section-item" data-section="courses" type="button"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg><span>دورات</span><small data-count-for="courses"></small></button>
+      <button class="mobile-section-item" data-section="projects" type="button"><svg class="ic" aria-hidden="true"><use href="#i-rocket"/></svg><span>مشاريع</span><small data-count-for="projects"></small></button>
+      <button class="mobile-section-item" data-section="books" type="button"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>كتب</span><small data-count-for="books"></small></button>
+      <button class="mobile-section-item" data-section="articles" type="button"><svg class="ic" aria-hidden="true"><use href="#i-file-code"/></svg><span>مقالات</span><small data-count-for="articles"></small></button>
+      <button class="mobile-section-item" data-section="questions" type="button"><svg class="ic" aria-hidden="true"><use href="#i-list-checks"/></svg><span>أسئلة</span><small data-count-for="questions"></small></button>
+      <button class="mobile-section-item" data-section="tools" type="button"><svg class="ic" aria-hidden="true"><use href="#i-flask"/></svg><span>أدوات</span><small data-count-for="tools"></small></button>
+      <button class="mobile-section-item" data-section="ai" type="button"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg><span>عصر AI</span><small data-count-for="ai"></small></button>
+      <button class="mobile-section-item" data-mobile-go="dashboard" type="button"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span>لوحتي</span><small>تقدمك وخطتك</small></button>
+      <button class="mobile-section-item" data-mobile-go="pricing" type="button"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span>خطط وأسعار</span><small>باقة Pro</small></button>
+    </div>
+  </div>
   <div class="header-menu" id="headerMenu" hidden>
     <div>
       <div class="menu-label">ابحث في الدروس</div>
@@ -515,6 +536,17 @@ console.log("مرحباً بك في موسوعة Frontend!");</textarea>
   <button type="button" data-v3-open="cheat"><svg class="ic"><use href="#i-v3-book-open"/></svg>مرجع سريع</button>
   <button type="button" id="v3-top" aria-label="العودة للأعلى"><svg class="ic"><use href="#i-v3-up"/></svg>الأعلى</button>
 </nav>
+<nav id="mobileNav" aria-label="التنقل الرئيسي للجوال">
+  <button type="button" data-mobile-go="home"><svg class="ic" aria-hidden="true"><use href="#i-v3-compass"/></svg><span>الرئيسية</span></button>
+  <button type="button" data-section="tracks"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>مسارات</span></button>
+  <button type="button" data-mobile-go="dashboard"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span>لوحتي</span></button>
+  <button type="button" data-mobile-go="lab"><svg class="ic" aria-hidden="true"><use href="#i-flask"/></svg><span>المختبر</span></button>
+  <button type="button" id="mobileMoreBtn" aria-expanded="false" aria-controls="mobileMoreSheet"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg><span>المزيد</span></button>
+</nav>
+<div id="mobileMoreSheet" hidden role="dialog" aria-label="المزيد من أدوات الأكاديمية">
+  <div class="mobile-more-head"><b>المزيد</b><button type="button" id="mobileMoreClose" aria-label="إغلاق المزيد">✕</button></div>
+  <div class="mobile-more-grid" id="mobileMoreGrid"></div>
+</div>
 <div id="v3-overlay" role="dialog" aria-modal="true" aria-labelledby="v3-title">
   <div id="v3-panel">
     <div class="v3-head">

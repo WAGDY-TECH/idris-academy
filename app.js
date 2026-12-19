@@ -5257,6 +5257,16 @@ function renderHeroCounts(){
   ];
   box.innerHTML = items.map(([section, label]) =>
     `<button class="hero-count" type="button" data-section="${section}">${esc(label)}</button>`).join("");
+  const sectionCounts = {
+    tracks: (c.tracks + c.guidedPaths) + " مسارات", courses: c.courses + " دورة",
+    projects: (c.unitProjects + c.portfolio + c.builds) + " مشروعاً",
+    books: c.referenceBooks + " كتب", articles: (c.articles + c.practicalArticles) + " شرحاً",
+    questions: c.questions + " سؤالاً", tools: c.miniTools + " أداة",
+    ai: (LESSONS_BY.ai ? LESSONS_BY.ai.length : 0) + " دروس"
+  };
+  document.querySelectorAll("[data-count-for]").forEach(el => {
+    el.textContent = sectionCounts[el.dataset.countFor] || "";
+  });
 }
 function catalogCard({ track, badge, title, desc, meta, action, actionLabel, locked }){
   const t = track ? trackOf(track) : null;
@@ -13422,4 +13432,100 @@ btn.addEventListener("click",function(){
   scroller().scrollTo({top:0,behavior:reduce?"instant":"smooth"});
 });
 update();
+})();
+
+/* ===== تنقّل الجوال: تقسيمات وقائمة سفلية وورقة المزيد ===== */
+(function(){
+"use strict";
+var learnBtn=document.getElementById("learnSegmentBtn");
+var sectionsMenu=document.getElementById("mobileSectionsMenu");
+var moreBtn=document.getElementById("mobileMoreBtn");
+var moreSheet=document.getElementById("mobileMoreSheet");
+if(!learnBtn||!sectionsMenu||!moreBtn||!moreSheet) return;
+function setSections(open){
+  sectionsMenu.hidden=!open;
+  learnBtn.setAttribute("aria-expanded",String(open));
+}
+function setMore(open){
+  moreSheet.hidden=!open;
+  moreBtn.setAttribute("aria-expanded",String(open));
+  moreBtn.classList.toggle("active",open);
+}
+learnBtn.addEventListener("click",function(e){
+  e.stopPropagation(); setMore(false); setSections(sectionsMenu.hidden);
+});
+moreBtn.addEventListener("click",function(e){
+  e.stopPropagation(); setSections(false); setMore(moreSheet.hidden);
+});
+document.getElementById("mobileMoreClose").addEventListener("click",function(){ setMore(false); });
+document.addEventListener("click",function(e){
+  if(!sectionsMenu.hidden&&!e.target.closest("#mobileSectionsMenu,#learnSegmentBtn")) setSections(false);
+  if(!moreSheet.hidden&&!e.target.closest("#mobileMoreSheet,#mobileMoreBtn")) setMore(false);
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){ setSections(false); setMore(false); }
+});
+function markActive(section){
+  document.querySelectorAll(".segment-btn[data-section]").forEach(function(b){
+    b.classList.toggle("active",b.dataset.section===section);
+  });
+  learnBtn.classList.toggle("active",["tracks","courses","books","articles"].includes(section));
+  document.querySelectorAll(".mobile-section-item[data-section]").forEach(function(b){
+    b.classList.toggle("active",b.dataset.section===section);
+  });
+  document.querySelectorAll("#mobileNav [data-section]").forEach(function(b){
+    b.classList.toggle("active",b.dataset.section===section);
+  });
+  if(section) document.querySelectorAll("#mobileNav [data-mobile-go]").forEach(function(b){
+    b.classList.remove("active");
+  });
+}
+document.addEventListener("click",function(e){
+  var sec=e.target.closest("[data-section]");
+  if(sec){ markActive(sec.dataset.section); setSections(false); setMore(false); }
+  var go=e.target.closest("[data-mobile-go]");
+  if(!go) return;
+  setSections(false); setMore(false);
+  document.querySelectorAll("#mobileNav [data-mobile-go],#mobileNav [data-section]").forEach(function(b){
+    b.classList.toggle("active",b===go);
+  });
+  learnBtn.classList.remove("active");
+  document.querySelectorAll(".segment-btn[data-section]").forEach(function(b){ b.classList.remove("active"); });
+  var dest=go.dataset.mobileGo;
+  if(dest==="home"){ document.getElementById("brandHome").click(); }
+  else if(dest==="dashboard"){
+    showView("home",false);
+    var panel=document.getElementById("dashboardPanel");
+    if(panel) panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  else if(dest==="lab"){ showView("lab"); }
+  else if(dest==="pricing"&&window.IdrisProduct){ window.IdrisProduct.open("pricing"); }
+});
+/* ورقة المزيد: نفس أزرار الدوك الحالية بلا حذف أي وظيفة */
+var grid=document.getElementById("mobileMoreGrid");
+var dock=document.getElementById("v3-dock");
+if(grid&&dock){
+  Array.prototype.slice.call(dock.querySelectorAll(":scope > button")).forEach(function(orig){
+    if(orig.id==="v3-top"||orig.title==="المزيد") return;
+    var label=(orig.textContent||"").trim()||orig.title;
+    if(label==="المزيد"||label==="الأعلى") return;
+    var item=document.createElement("button");
+    item.type="button";
+    var svg=orig.querySelector("svg");
+    if(svg) item.appendChild(svg.cloneNode(true));
+    var span=document.createElement("span"); span.textContent=label; item.appendChild(span);
+    item.addEventListener("click",function(){ setMore(false); orig.click(); });
+    grid.appendChild(item);
+  });
+  [["نتائجي","#i-trophy",function(){ showView("results"); }],
+   ["الإعدادات","#i-settings",function(){ document.getElementById("drawerBtn").click(); }]]
+  .forEach(function(entry){
+    var item=document.createElement("button"); item.type="button";
+    item.innerHTML='<svg class="ic" aria-hidden="true"><use href="'+entry[1]+'"/></svg><span>'+entry[0]+'</span>';
+    item.addEventListener("click",function(){ setMore(false); entry[2](); });
+    grid.appendChild(item);
+  });
+}
+var homeBtn=document.querySelector('#mobileNav [data-mobile-go="home"]');
+if(homeBtn) homeBtn.classList.add("active");
 })();
