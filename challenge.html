@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تحدي 14 يومًا لبناء أول موقع | أكاديمية إدريس</title>
+<meta name="description" content="اختبار مستوى قصير وخطة عملية لمدة 14 يومًا لبناء أول موقع باستخدام HTML وCSS وJavaScript والذكاء الاصطناعي.">
+<link rel="canonical" href="https://wagdy-tech.github.io/idris-academy/challenge.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="أكاديمية إدريس">
+<meta property="og:title" content="تحدي 14 يومًا لبناء أول موقع | أكاديمية إدريس">
+<meta property="og:description" content="اختبار مستوى قصير وخطة عملية لمدة 14 يومًا لبناء أول موقع باستخدام HTML وCSS وJavaScript والذكاء الاصطناعي.">
+<meta property="og:url" content="https://wagdy-tech.github.io/idris-academy/challenge.html">
+<meta property="og:image" content="https://wagdy-tech.github.io/idris-academy/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#0D1117">
+<link rel="stylesheet" href="challenge.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h13l-3 4 3 4H5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.2 8L3 21l1.1-4.6A9 9 0 1 1 21 12Z"/><path d="M8.5 10.5c.5 2.5 2.5 4.5 5 5l1.5-1.5 3 1v2.5c-5.5.5-11.5-4.5-12-10H8.5l1 3-1 0Z" stroke-width="1.6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></symbol>
+  </defs>
+</svg>
+
+<div class="glow" aria-hidden="true"></div>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="logo" aria-hidden="true"><svg class="icon"><use href="#i-code"/></svg></div>
+    <a class="brand brand-link" href="./" aria-label="العودة إلى أكاديمية إدريس">أكاديمية إدريس<small>تعلّم بناء المواقع خطوة بخطوة</small></a>
+    <a class="chip chip-link" href="./">عودة للأكاديمية</a>
+  </header>
+
+  <div class="hero">
+    <p class="eyebrow">تحدي عملي للمبتدئين</p>
+    <h1>ابنِ أول موقع لك في <span class="hl">14 يومًا</span></h1>
+    <p class="lead">مهمة صغيرة كل يوم باستخدام HTML وCSS وJavaScript والذكاء الاصطناعي، لحد ما يبقى عندك موقع حقيقي تقدر تعرضه وتشاركه.</p>
+    <div class="facts">
+      <div class="fact">
+        <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+        <div><b>لمن التحدي؟</b><span>للمبتدئ تمامًا، أو اللي عنده أساس بسيط وعايز يطبق بدل ما يفضل يتفرج.</span></div>
+      </div>
+      <div class="fact">
+        <svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg>
+        <div><b>النتيجة بعد 14 يومًا</b><span>صفحة موقع متجاوبة مع الهاتف، فيها تفاعل بسيط، وجاهزة للعرض والمشاركة.</span></div>
+      </div>
+    </div>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#quiz"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>ابدأ اختبار المستوى</a>
+      <a class="btn btn-ghost" href="#plan"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>شوف خطة الـ14 يوم</a>
+    </div>
+    <p class="hero-note">الاختبار 8 أسئلة قصيرة، ونتيجته بتحدد نقطة بدايتك المناسبة. تقدمك بيتحفظ على جهازك فقط.</p>
+  </div>
+
+  <!-- Quiz -->
+  <section id="quiz" aria-labelledby="quiz-title">
+    <div class="sec-head"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><h2 id="quiz-title">اختبار تحديد المستوى</h2></div>
+    <p class="sec-sub">جاوب على قد ما تعرف، ومفيش نتيجة وحشة؛ الهدف نعرف تبدأ منين.</p>
+
+    <div class="card" id="quiz-intro">
+      <p style="margin:0 0 14px">8 أسئلة في HTML وCSS وJavaScript واستخدام الذكاء الاصطناعي. تقدر ترجع وتعدّل أي إجابة قبل ما تخلص.</p>
+      <button class="btn btn-primary" id="quiz-start" type="button" style="width:100%">
+        <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>ابدأ الاختبار
+      </button>
+    </div>
+
+    <div class="card" id="quiz-play" hidden>
+      <div class="progress" role="progressbar" id="quiz-progress" aria-label="تقدم الاختبار" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+        <div class="progress-fill" id="quiz-progress-fill"></div>
+      </div>
+      <div class="progress-meta"><span id="quiz-step-label">السؤال 1 من 8</span><span id="quiz-area-label"></span></div>
+      <p class="q-area" id="q-area" style="margin-top:14px"></p>
+      <p class="q-text" id="q-text"></p>
+      <div class="options" id="q-options" role="group" aria-label="اختيارات الإجابة"></div>
+      <div class="quiz-nav">
+        <button class="btn btn-ghost" id="quiz-back" type="button">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-back"/></svg>رجوع
+        </button>
+        <button class="btn btn-primary" id="quiz-next" type="button" disabled>
+          التالي<svg class="icon icon-sm" aria-hidden="true"><use href="#i-next"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="card" id="quiz-result" hidden aria-live="polite">
+      <p class="q-area">نتيجة اختبار المستوى</p>
+      <p class="result-level" id="result-level"></p>
+      <p style="margin:0">نتيجتك: <span class="result-score" id="result-score"></span></p>
+      <div class="area-chips" id="result-areas"></div>
+      <p class="reco" id="result-reco"></p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="#plan"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>روح لخطة الـ14 يوم</a>
+        <button class="btn btn-ghost" id="quiz-retake" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>إعادة الاختبار
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Plan -->
+  <section id="plan" aria-labelledby="plan-title">
+    <div class="sec-head"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg><h2 id="plan-title">خطة الـ14 يوم</h2></div>
+    <p class="sec-sub">مهمة واحدة صغيرة كل يوم. علّم اليوم كمكتمل لما تخلص نتيجته فعلًا، وتقدمك بيتحفظ على جهازك.</p>
+
+    <div class="plan-tools">
+      <div class="progress-wrap">
+        <div class="progress" role="progressbar" id="plan-progress" aria-label="تقدم التحدي" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0">
+          <div class="progress-fill" id="plan-progress-fill"></div>
+        </div>
+        <div class="progress-meta"><span id="plan-progress-label" aria-live="polite">أنجزت 0 من 14 يوم</span><span id="plan-progress-pct">0%</span></div>
+      </div>
+      <button class="btn btn-ghost btn-small btn-danger-ghost" id="plan-reset" type="button">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg><span id="plan-reset-label">إعادة تعيين التقدم</span>
+      </button>
+      <button class="btn btn-ghost btn-small" id="plan-reset-cancel" type="button" hidden>إلغاء</button>
+    </div>
+
+    <ol class="days" id="days-list"></ol>
+
+    <div class="complete-banner" id="complete-banner" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>
+      <div>
+        <b>خلصت التحدي كاملًا</b>
+        <p>عندك دلوقتي أول موقع من صنعك. الخطوة الجاية: كمّل في أكاديمية إدريس وطوّر الموقع بمشاريع أكبر، وشارك ملخصك مع اللي يشجعك تكمل.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Share -->
+  <section id="share" aria-labelledby="share-title">
+    <div class="sec-head"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><h2 id="share-title">شارك ملخصك</h2></div>
+    <p class="sec-sub">انسخ ملخص نتيجتك وتقدمك والصقه في أي مكان تحبه.</p>
+    <div class="card">
+      <button class="btn btn-ghost" id="copy-summary" type="button" style="width:100%">
+        <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>نسخ ملخص التحدي
+      </button>
+      <p class="share-status" id="copy-status" aria-live="polite"></p>
+      <div class="share-fallback" id="copy-fallback">
+        <label for="copy-fallback-text">النسخ التلقائي لم يعمل على هذا الجهاز. حدّد النص التالي وانسخه يدويًا:</label>
+        <textarea id="copy-fallback-text" readonly></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- Subscribe -->
+  <section id="subscribe" aria-labelledby="subscribe-title">
+    <div class="sec-head"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><h2 id="subscribe-title">ابدأ مجانًا، واشترك لما تحتاج تكمل</h2></div>
+    <p class="sec-sub">التحدي مبني على دروس الأكاديمية. جزء منها مجاني دلوقتي، وباقي المسار ضمن اشتراك Pro.</p>
+    <div class="card">
+      <b>الدروس المجانية الحالية في الأكاديمية:</b>
+      <ul class="free-list" style="margin-top:10px">
+        <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span>HTML: الدروس 1 إلى 10</span></li>
+        <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span>CSS: الدروس 1 إلى 3</span></li>
+        <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span>JavaScript: الدروس 1 إلى 3</span></li>
+        <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span>Pro: الدرس الأول</span></li>
+      </ul>
+      <hr class="divider">
+      <b>اشتراك أكاديمية إدريس Pro</b>
+      <div class="price-row">
+        <span class="price">749 جنيهًا</span>
+        <span class="price-alt">أو 149 ريالًا / سنويًا</span>
+      </div>
+      <p class="honest">الاشتراك والتفعيل بيتموا حاليًا بالتواصل على واتساب. ابعت الرسالة الجاهزة وهنرد عليك بخطوات الدفع والتفعيل. مفيش دفع داخل الصفحة دي.</p>
+      <div class="btn-row">
+        <a class="btn btn-amber" id="whatsapp-btn" href="https://wa.me/966543769043" target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true"><use href="#i-msg"/></svg>اشترك عبر واتساب
+        </a>
+        <a class="btn btn-ghost" id="academy-btn" href="https://wagdy-tech.github.io/idris-academy/" target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>افتح أكاديمية إدريس
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <footer>أكاديمية إدريس — تحدي 14 يومًا لبناء أول موقع<br>تقدمك ونتيجتك محفوظة على جهازك فقط، بدون حساب وبدون تتبع خارجي.</footer>
+</div>
+
+<script src="challenge.js"></script>
+</body>
+</html>
