@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>وكيل AI عملي | أكاديمية إدريس</title>
+<meta name="description" content="مسار عملي من 7 محطات لبناء وكيل ذكاء اصطناعي صغير: هدف واضح، مواصفة، مهارة، صلاحيات، اختبار، ومشروع أخير.">
+<meta property="og:title" content="وكيل AI عملي | أكاديمية إدريس">
+<meta property="og:description" content="ابنِ وكيلاً صغيراً ومختبراً لمهنة حقيقية في 7 محطات.">
+<meta property="og:image" content="og-cover.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="agent.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="العودة إلى أكاديمية إدريس">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M5 10a7 7 0 0 1 14 0v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-7Z"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/><path d="M9.5 17.5h5"/></svg></span>
+    <span><b>أكاديمية إدريس</b><small>عصر AI</small></span>
+  </a>
+  <a class="back" href="./">كل الدروس</a>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">مسار عملي جديد</p>
+    <h1>وكيل <span>AI</span> عملي</h1>
+    <p class="lead">ابنِ وكيلاً صغيراً لمهنة حقيقية، واختبره قبل ما تثق فيه. 7 محطات قصيرة، وفي النهاية مواصفة Markdown جاهزة للنسخ.</p>
+    <div class="progress-box" aria-label="تقدمك في المسار">
+      <div class="progress-head"><b id="progressText">أنجزت 0 من 7 محطات</b><span id="progressPct">0%</span></div>
+      <div class="track"><div class="fill" id="progressFill"></div></div>
+      <p>تقدمك يتحفظ على جهازك وتكمل من مكان ما وقفت.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="stationsTitle">
+    <div class="section-head"><h2 id="stationsTitle">محطات المسار</h2><p>افتح محطة، نفّذ مهمتها الصغيرة، ثم علّم عليها.</p></div>
+    <div id="stations"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="quizTitle">
+    <div class="section-head"><h2 id="quizTitle">اختبار سريع</h2><p>5 أسئلة تتأكد إنك فاهم الفرق بين وكيل موثوق وبرومبت عشوائي.</p></div>
+    <form id="quizForm"></form>
+    <button class="btn primary" id="quizBtn" type="button">صحّح الاختبار</button>
+    <p class="result" id="quizResult" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="builderTitle">
+    <div class="section-head"><h2 id="builderTitle">ابنِ مواصفة وكيلك</h2><p>املأ الخانات، وسيتولد ملف Markdown منظم تعطيه للوكيل.</p></div>
+    <div class="grid">
+      <label>المهنة أو المجال<input id="fProfession" type="text" placeholder="مثال: صيدلية" autocomplete="off"></label>
+      <label>هدف الوكيل<input id="fGoal" type="text" placeholder="مثال: تجهيز ردود طلبات العملاء" autocomplete="off"></label>
+      <label>المدخلات<textarea id="fInputs" rows="3" placeholder="رسالة العميل، قائمة المنتجات، مواعيد التوصيل"></textarea></label>
+      <label>النتيجة المطلوبة<textarea id="fOutput" rows="3" placeholder="رد قصير فيه تأكيد الطلب والسعر وموعد التوصيل"></textarea></label>
+      <label>الأدوات المسموحة<textarea id="fTools" rows="3" placeholder="قراءة قائمة المنتجات فقط"></textarea></label>
+      <label>حدود وصلاحيات<textarea id="fLimits" rows="3" placeholder="لا يؤكد سعراً غير موجود، ولا يرسل للعميل دون موافقة"></textarea></label>
+      <label class="wide">حالات الاختبار<textarea id="fTests" rows="3" placeholder="طلب عادي، منتج غير موجود، رسالة ناقصة، سعر متغير"></textarea></label>
+    </div>
+    <label class="spec-label" for="specOut">المواصفة الجاهزة</label>
+    <textarea id="specOut" class="spec" rows="14" readonly></textarea>
+    <div class="actions">
+      <button class="btn primary" id="copyBtn" type="button">انسخ المواصفة</button>
+      <button class="btn" id="downloadBtn" type="button">نزّلها Markdown</button>
+    </div>
+    <p class="result" id="copyResult" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel final" aria-labelledby="finalTitle">
+    <div class="section-head"><h2 id="finalTitle">قبل ما تقول: الوكيل جاهز</h2><p>راجع القائمة دي على مشروعك الأخير.</p></div>
+    <div id="finalChecks"></div>
+    <p class="result" id="finalResult" role="status" aria-live="polite"></p>
+    <a class="btn whatsapp" id="whatsappBtn" href="#" target="_blank" rel="noopener">ابعت نتيجتك وكمّل في الأكاديمية</a>
+    <p class="note">الزر يفتح واتساب برسالة فيها تقدمك ونتيجة اختبارك. لا يرسل شيئاً من نفسه.</p>
+  </section>
+</main>
+
+<footer>أكاديمية إدريس — تعلّم بالتنفيذ والاختبار، لا بالمشاهدة فقط.</footer>
+<script src="agent.js"></script>
+</body>
+</html>
